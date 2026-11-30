@@ -18,7 +18,7 @@ vi.mock("next/image", () => ({
   },
 }));
 
-import RootPage from "@/app/page";
+import RootPage from "@/app/(with-landing-header)/page";
 
 function parseStructuredData(html: string, id: string): Record<string, unknown> {
   const match = html.match(new RegExp(`<script[^>]*id="${id}"[^>]*>([^<]*)</script>`));

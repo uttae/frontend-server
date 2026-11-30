@@ -5,7 +5,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import JoinPage from "./join/[inviteCode]/page";
 import AuthCallbackPage from "./auth/callback/page";
-import LoginAgreementsPage from "./login/agreements/page";
+import LoginAgreementsPage from "./(with-landing-header)/login/agreements/page";
 import {
   saveOAuthPendingSession,
   readGoogleAgreementFlowSession,

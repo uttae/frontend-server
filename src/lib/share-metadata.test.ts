@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
-import { metadata as landingPageMetadata } from "@/app/page";
+import { metadata as landingPageMetadata } from "@/app/(with-landing-header)/page";
 import { metadata as invitePageMetadata } from "@/app/join/[inviteCode]/layout";
 import { brandAssets } from "@/lib/public-assets";
 import { PUBLIC_SITE } from "@/lib/public-site";

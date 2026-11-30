@@ -2,9 +2,12 @@
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import WithLandingHeaderLayout from "@/app/(with-landing-header)/layout";
 import { LandingView } from "./LandingView";
 const sink = vi.hoisted(() => vi.fn());
+const pathname = vi.hoisted(() => ({ current: "/" }));
 vi.mock("@/lib/analytics/client", () => ({ sendAnalyticsDataCommand: sink }));
+vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
 vi.mock("next/image", () => ({ default: () => null }));
 vi.mock("@/components/layout/SiteFooter", () => ({ SiteFooter: () => <footer /> }));
 let container: HTMLDivElement;
@@ -15,6 +18,7 @@ beforeEach(() => {
   document.body.append(container);
   root = createRoot(container);
   sink.mockClear();
+  pathname.current = "/";
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -25,7 +29,9 @@ it("emits exact CTA roles for real activations only, preserves reclicks, modifie
   act(() =>
     root.render(
       <StrictMode>
-        <LandingView />
+        <WithLandingHeaderLayout>
+          <LandingView />
+        </WithLandingHeaderLayout>
       </StrictMode>,
     ),
   );
@@ -82,8 +88,38 @@ it("emits exact CTA roles for real activations only, preserves reclicks, modifie
   }
   expect(sink).toHaveBeenCalledTimes(24);
 });
+it("does not attribute the shared header login link to the landing page on login routes", () => {
+  for (const route of ["/login", "/login/agreements"]) {
+    pathname.current = route;
+    act(() =>
+      root.render(
+        <WithLandingHeaderLayout>
+          <p>login</p>
+        </WithLandingHeaderLayout>,
+      ),
+    );
+    const links = [...container.querySelectorAll<HTMLAnchorElement>('a[href="/login"]')];
+    expect(links).toHaveLength(1);
+    const preventNavigation = (event: Event) => event.preventDefault();
+    document.addEventListener("click", preventNavigation);
+    for (const link of links) {
+      act(() => {
+        link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+        link.dispatchEvent(new MouseEvent("auxclick", { bubbles: true, button: 1 }));
+      });
+    }
+    document.removeEventListener("click", preventNavigation);
+  }
+  expect(sink).not.toHaveBeenCalled();
+});
 it("marks seven complete semantic sections without tracking header/footer or cards", () => {
-  act(() => root.render(<LandingView />));
+  act(() =>
+    root.render(
+      <WithLandingHeaderLayout>
+        <LandingView />
+      </WithLandingHeaderLayout>,
+    ),
+  );
   expect(
     [...container.querySelectorAll("[data-landing-section]")].map((el) => [
       el.tagName,

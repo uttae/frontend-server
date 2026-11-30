@@ -22,7 +22,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import LoginPage from "@/app/login/page";
+import LoginPage from "@/app/(with-landing-header)/login/page";
 
 describe("LoginFallback", () => {
   it("renders meaningful non-interactive login HTML", () => {
