@@ -43,7 +43,7 @@ function GoogleMark({ className }: { className?: string }) {
 function GoogleLoginButton({ disabled, onClick }: { disabled?: boolean; onClick?: () => void }) {
   return (
     <div className="relative">
-      <div className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 flex-col items-center">
+      <div className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 flex-col items-center motion-safe:animate-bubble-float">
         <span className="rounded-md bg-[var(--gray-900)] px-3 py-2 text-label-xs-emphasis whitespace-nowrap text-text-inverse">
           3초 회원가입!
         </span>
