@@ -18,7 +18,7 @@ export type AgreementConsentState = {
   canProceed: boolean;
 };
 
-const FIELD_CLASS_NAME = "flex flex-col gap-5 rounded-md border border-icon-subtle bg-fill-subtle p-5";
+const FIELD_CLASS_NAME = "flex flex-col gap-5 rounded-md bg-fill-subtle p-5 ring-1 ring-icon-subtle ring-inset";
 
 type Props = {
   onStateChange: (state: AgreementConsentState) => void;
