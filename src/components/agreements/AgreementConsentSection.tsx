@@ -103,15 +103,15 @@ export function AgreementConsentSection({ onStateChange }: Props) {
         {items.map((item) => {
           const id = `${item.type}:${item.version}`;
           return (
-            <li key={id} className="flex items-center gap-2">
-              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+            <li key={id} className="flex flex-wrap items-center gap-2">
+              <label className="flex grow cursor-pointer items-center gap-2">
                 <Checkbox
                   size="sm"
                   checked={acceptedIds.has(id)}
                   onCheckedChange={(checked) => toggleItem(id, checked)}
                 />
-                <span className="flex min-w-0 gap-0.5 text-body-m-regular">
-                  <span className="truncate text-text">{item.title}</span>
+                <span className="flex gap-0.5 text-body-m-regular">
+                  <span className="break-keep text-text">{item.title}</span>
                   <span aria-hidden className="text-status-negative">
                     *
                   </span>
