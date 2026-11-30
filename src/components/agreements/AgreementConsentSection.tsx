@@ -75,7 +75,7 @@ export function AgreementConsentSection({ onStateChange }: Props) {
           <button
             type="button"
             onClick={() => void refetch()}
-            className="text-label-l-regular mobile:text-label-m-regular text-primary underline-offset-2 hover:underline"
+            className="text-label-l-regular mobile:text-label-m-regular text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
           >
             다시 시도
           </button>
@@ -122,7 +122,7 @@ export function AgreementConsentSection({ onStateChange }: Props) {
                 href={agreementPathForType(item.type)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex shrink-0 items-center text-body-s-regular text-text-subtle hover:text-text"
+                className="flex shrink-0 items-center text-body-s-regular text-text-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-primary"
               >
                 자세히 보기
                 <ChevronRightIcon size={20} className="text-icon-subtle" />

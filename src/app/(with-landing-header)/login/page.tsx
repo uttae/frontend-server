@@ -73,7 +73,7 @@ function LoginShell({ children }: { children: ReactNode }) {
         <Link
           href="/"
           aria-label="우때 홈으로 돌아가기"
-          className="-m-2.5 grid size-11 place-items-center text-icon-subtle"
+          className="-m-2.5 grid size-11 place-items-center text-icon-subtle focus-visible:outline-2 focus-visible:outline-primary"
         >
           <CloseIcon />
         </Link>
@@ -95,11 +95,17 @@ function LoginShell({ children }: { children: ReactNode }) {
           {children}
           <p className="text-caption-m-regular text-text-subtle">
             로그인은{" "}
-            <Link href={AGREEMENT_PUBLIC_PATH.PRIVACY_POLICY} className="underline">
+            <Link
+              href={AGREEMENT_PUBLIC_PATH.PRIVACY_POLICY}
+              className="underline focus-visible:outline-2 focus-visible:outline-primary"
+            >
               개인 정보 보호 정책
             </Link>{" "}
             및{" "}
-            <Link href={AGREEMENT_PUBLIC_PATH.TERMS_OF_SERVICE} className="underline">
+            <Link
+              href={AGREEMENT_PUBLIC_PATH.TERMS_OF_SERVICE}
+              className="underline focus-visible:outline-2 focus-visible:outline-primary"
+            >
               서비스 약관
             </Link>{" "}
             동의를 의미하며,
@@ -145,7 +151,7 @@ function LoginPageContent() {
               <button
                 type="button"
                 onClick={clearError}
-                className="text-label-m-regular mobile:text-label-s-regular text-primary underline-offset-2 hover:underline"
+                className="text-label-m-regular mobile:text-label-s-regular text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
               >
                 닫기
               </button>

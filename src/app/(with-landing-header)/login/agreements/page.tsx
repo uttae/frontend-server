@@ -170,7 +170,7 @@ export default function LoginAgreementsPage() {
                   <button
                     type="button"
                     onClick={returnToLogin}
-                    className="text-label-l-emphasis mobile:text-label-m-emphasis text-primary underline-offset-2 hover:underline"
+                    className="text-label-l-emphasis mobile:text-label-m-emphasis text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                   >
                     Google 로그인 다시 시작하기
                   </button>
