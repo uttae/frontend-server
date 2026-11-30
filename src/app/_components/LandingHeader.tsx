@@ -6,7 +6,7 @@ import styles from "./landing.module.css";
 
 export function LandingHeader() {
   return (
-    <header className={styles.header}>
+    <header className={`${styles.landing} ${styles.header}`}>
       <div className={styles.headerInner}>
         <Link href="/" aria-label="우때 홈">
           <LandingLogo />
