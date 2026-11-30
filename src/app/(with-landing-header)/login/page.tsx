@@ -6,7 +6,6 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, type ReactNode, useState } from "react";
 
 import { CloseIcon } from "@/assets/icons";
-import { AuthModal } from "@/components/auth/AuthModal";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AGREEMENT_PUBLIC_PATH } from "@/lib/agreements/paths";
@@ -68,53 +67,54 @@ function GoogleLoginButton({ disabled, onClick }: { disabled?: boolean; onClick?
 
 function LoginShell({ children }: { children: ReactNode }) {
   return (
-    <AuthModal
-      closeAction={
-        <Link
-          href="/"
-          aria-label="우때 홈으로 돌아가기"
-          className="-m-2.5 grid size-11 place-items-center text-icon-subtle focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          <CloseIcon />
-        </Link>
-      }
-    >
-      <div className="flex flex-col items-center gap-20 pb-16 text-center max-md:pb-12 mobile:pb-12">
-        <div className="flex flex-col items-center gap-6">
-          <div className="pl-1.5">
-            <Image src="/login/symbol.svg" alt="우때 로고" width={31} height={30} />
-          </div>
-          <div className="flex min-h-[73px] flex-col justify-center gap-1.5">
-            <h1 className="text-heading-s text-text">
-              우리 함께할 때, <span className="text-primary">우때</span>
-            </h1>
-            <p className="text-body-s-regular text-text">혼자여도, 함께여도, 여행 준비가 더 편해지는 순간</p>
-          </div>
+    <div className="flex flex-1 items-center justify-center bg-fill px-2.5 max-md:px-5 mobile:px-5">
+      <div className="flex w-[503px] max-w-full flex-col gap-6 rounded-[24px] bg-fill-subtle pt-5 shadow-[0_1px_4px_rgba(0,0,0,0.05)] max-md:w-full mobile:w-full">
+        <div className="flex justify-end px-6">
+          <Link
+            href="/"
+            aria-label="우때 홈으로 돌아가기"
+            className="-m-2.5 grid size-11 place-items-center text-icon-subtle focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <CloseIcon />
+          </Link>
         </div>
-        <div className="flex flex-col gap-4 self-stretch px-12 max-md:px-6 mobile:px-6">
-          {children}
-          <p className="text-caption-m-regular text-text-subtle">
-            로그인은{" "}
-            <Link
-              href={AGREEMENT_PUBLIC_PATH.PRIVACY_POLICY}
-              className="underline focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              개인 정보 보호 정책
-            </Link>{" "}
-            및{" "}
-            <Link
-              href={AGREEMENT_PUBLIC_PATH.TERMS_OF_SERVICE}
-              className="underline focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              서비스 약관
-            </Link>{" "}
-            동의를 의미하며,
-            <br />
-            서비스 이용을 위해 이름, 프로필 이미지를 수집합니다.
-          </p>
+        <div className="flex flex-col items-center gap-20 pb-16 text-center max-md:pb-12 mobile:pb-12">
+          <div className="flex flex-col items-center gap-6">
+            <div className="pl-1.5">
+              <Image src="/login/symbol.svg" alt="우때 로고" width={31} height={30} />
+            </div>
+            <div className="flex min-h-[73px] flex-col justify-center gap-1.5">
+              <h1 className="text-heading-s text-text">
+                우리 함께할 때, <span className="text-primary">우때</span>
+              </h1>
+              <p className="text-body-s-regular text-text">혼자여도, 함께여도, 여행 준비가 더 편해지는 순간</p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-4 self-stretch px-12 max-md:px-6 mobile:px-6">
+            {children}
+            <p className="text-caption-m-regular text-text-subtle">
+              로그인은{" "}
+              <Link
+                href={AGREEMENT_PUBLIC_PATH.PRIVACY_POLICY}
+                className="underline focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                개인 정보 보호 정책
+              </Link>{" "}
+              및{" "}
+              <Link
+                href={AGREEMENT_PUBLIC_PATH.TERMS_OF_SERVICE}
+                className="underline focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                서비스 약관
+              </Link>{" "}
+              동의를 의미하며,
+              <br />
+              서비스 이용을 위해 이름, 프로필 이미지를 수집합니다.
+            </p>
+          </div>
         </div>
       </div>
-    </AuthModal>
+    </div>
   );
 }
 
