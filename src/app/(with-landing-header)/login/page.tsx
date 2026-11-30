@@ -67,8 +67,8 @@ function GoogleLoginButton({ disabled, onClick }: { disabled?: boolean; onClick?
 
 function LoginShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-1 items-center justify-center bg-fill px-2.5 max-md:px-5 mobile:px-5">
-      <div className="flex w-[503px] max-w-full flex-col gap-6 rounded-[24px] bg-fill-subtle pt-5 shadow-[0_1px_4px_rgba(0,0,0,0.05)] max-md:w-full mobile:w-full">
+    <div className="flex flex-1 items-center justify-center bg-fill px-5">
+      <div className="flex w-[503px] max-w-full flex-col gap-6 rounded-[24px] bg-fill-subtle pt-5 shadow-[0_1px_4px_rgba(0,0,0,0.05)]">
         <div className="flex justify-end px-6">
           <Link
             href="/"
@@ -78,7 +78,7 @@ function LoginShell({ children }: { children: ReactNode }) {
             <CloseIcon />
           </Link>
         </div>
-        <div className="flex flex-col items-center gap-20 pb-16 text-center max-md:pb-12 mobile:pb-12">
+        <div className="flex flex-col items-center gap-20 pb-16 text-center mobile:pb-12">
           <div className="flex flex-col items-center gap-6">
             <div className="pl-1.5">
               <Image
@@ -96,7 +96,7 @@ function LoginShell({ children }: { children: ReactNode }) {
               <p className="text-body-s-regular text-text">혼자여도, 함께여도, 여행 준비가 더 편해지는 순간</p>
             </div>
           </div>
-          <div className="flex flex-col gap-4 self-stretch px-12 max-md:px-6 mobile:px-6">
+          <div className="flex w-full max-w-[455px] flex-col gap-4 px-6">
             {children}
             <p className="text-caption-m-regular text-text-subtle">
               로그인은{" "}

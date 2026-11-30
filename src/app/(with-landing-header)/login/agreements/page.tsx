@@ -135,8 +135,8 @@ export default function LoginAgreementsPage() {
   const consentLabel = isSignup ? "동의하고 가입하기" : "동의하고 계속하기";
 
   return (
-    <div className="flex flex-1 items-center justify-center bg-fill px-2.5 max-md:px-5 mobile:px-5">
-      <div className="flex w-[503px] max-w-full flex-col gap-6 rounded-[24px] bg-fill-subtle pt-5 shadow-[0_1px_4px_rgba(0,0,0,0.05)] max-md:w-full mobile:w-full">
+    <div className="flex flex-1 items-center justify-center bg-fill px-5">
+      <div className="flex w-[503px] max-w-full flex-col gap-6 rounded-[24px] bg-fill-subtle pt-5 shadow-[0_1px_4px_rgba(0,0,0,0.05)]">
         <div className="flex justify-end px-6">
           <button
             type="button"
@@ -147,7 +147,7 @@ export default function LoginAgreementsPage() {
             <CloseIcon />
           </button>
         </div>
-        <div className="flex flex-col gap-8 px-12 pb-16 max-md:px-8 max-md:pb-8 mobile:px-8 mobile:pb-8">
+        <div className="mx-auto flex w-full max-w-[471px] flex-col gap-8 px-8 pb-16 mobile:pb-8">
           <div className="flex flex-col items-start gap-8">
             <Image src="/login/combination.svg" alt="우때 로고" width={102} height={30} />
             <div className="flex min-h-[73px] flex-col justify-center gap-1.5">
