@@ -1,12 +1,15 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, type ReactNode, useState } from "react";
 
-import { BrandLogo } from "@/components/BrandLogo";
+import { CloseIcon } from "@/assets/icons";
+import { AuthModal } from "@/components/auth/AuthModal";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { AGREEMENT_PUBLIC_PATH } from "@/lib/agreements/paths";
 import {
   buildGoogleAuthorizationUrl,
   clearGoogleAgreementFlowSession,
@@ -37,32 +40,75 @@ function GoogleMark({ className }: { className?: string }) {
   );
 }
 
+function GoogleLoginButton({ disabled, onClick }: { disabled?: boolean; onClick?: () => void }) {
+  return (
+    <div className="relative">
+      <div className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 flex-col items-center">
+        <span className="rounded-md bg-[var(--gray-900)] px-3 py-2 text-label-xs-emphasis whitespace-nowrap text-text-inverse">
+          3초 회원가입!
+        </span>
+        <svg
+          aria-hidden
+          width="10.3926"
+          height="9"
+          viewBox="0 0 10.3926 9"
+          className="text-[var(--gray-900)]"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path d="M10.3926 0L5.19629 9L0 0H10.3926Z" fill="currentColor" />
+        </svg>
+      </div>
+      <Button variant="weak" disabled={disabled} onClick={onClick} className="min-h-15 w-full gap-3 rounded-[12px]">
+        <GoogleMark className="size-6" />
+        구글로 로그인
+      </Button>
+    </div>
+  );
+}
+
 function LoginShell({ children }: { children: ReactNode }) {
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-bubble-gray/80 via-white to-white px-4 py-12">
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(1,131,255,0.08),_transparent_55%)]"
-        aria-hidden
-      />
-      <div className="relative w-full max-w-[600px] rounded-3xl border border-gray-border bg-white/95 p-8 shadow-[0_24px_80px_-12px_rgba(15,23,42,0.12)] backdrop-blur-sm">
+    <AuthModal
+      closeAction={
         <Link
           href="/"
           aria-label="우때 홈으로 돌아가기"
-          className="absolute left-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-dark-gray outline-none ring-offset-2 transition hover:bg-bubble-gray/80 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-primary"
+          className="-m-2.5 grid size-11 place-items-center text-icon-subtle"
         >
-          <ArrowLeft className="h-5 w-5" aria-hidden />
+          <CloseIcon />
         </Link>
-        <div className="flex flex-col items-center gap-6 text-center">
-          <div className="flex flex-col items-center gap-3 [&>img]:h-[27px] [&>img]:w-[88.2px]">
-            <BrandLogo variant="combination" size="M" alt="우때 로고" />
-            <p className="text-body-m-regular mobile:text-body-s-regular leading-relaxed text-dark-gray">
-              로그인하고 여행 계획을 이어가세요!
-            </p>
+      }
+    >
+      <div className="flex flex-col items-center gap-20 pb-16 text-center max-md:pb-12 mobile:pb-12">
+        <div className="flex flex-col items-center gap-6">
+          <div className="pl-1.5">
+            <Image src="/login/symbol.svg" alt="우때 로고" width={31} height={30} />
           </div>
+          <div className="flex min-h-[73px] flex-col justify-center gap-1.5">
+            <h1 className="text-heading-s text-text">
+              우리 함께할 때, <span className="text-primary">우때</span>
+            </h1>
+            <p className="text-body-s-regular text-text">혼자여도, 함께여도, 여행 준비가 더 편해지는 순간</p>
+          </div>
+        </div>
+        <div className="flex flex-col gap-4 self-stretch px-12 max-md:px-6 mobile:px-6">
           {children}
+          <p className="text-caption-m-regular text-text-subtle">
+            로그인은{" "}
+            <Link href={AGREEMENT_PUBLIC_PATH.PRIVACY_POLICY} className="underline">
+              개인 정보 보호 정책
+            </Link>{" "}
+            및{" "}
+            <Link href={AGREEMENT_PUBLIC_PATH.TERMS_OF_SERVICE} className="underline">
+              서비스 약관
+            </Link>{" "}
+            동의를 의미하며,
+            <br />
+            서비스 이용을 위해 이름, 프로필 이미지를 수집합니다.
+          </p>
         </div>
       </div>
-    </div>
+    </AuthModal>
   );
 }
 
@@ -83,6 +129,7 @@ function LoginPageContent() {
 
   return (
     <LoginShell>
+      <GoogleLoginButton onClick={handleContinueWithGoogle} />
       {errorMessage && (
         <Alert tone="brand" size="lg" className="self-stretch">
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1">
@@ -106,14 +153,6 @@ function LoginPageContent() {
           </div>
         </Alert>
       )}
-      <button
-        type="button"
-        onClick={handleContinueWithGoogle}
-        className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-border bg-white px-4 py-3 text-label-xl-regular mobile:text-label-l-regular font-medium text-[#1f1f1f] shadow-sm transition hover:bg-bubble-gray/60 hover:shadow disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <GoogleMark className="h-5 w-5 shrink-0" />
-        <span>Google로 계속하기</span>
-      </button>
     </LoginShell>
   );
 }
@@ -121,15 +160,7 @@ function LoginPageContent() {
 function LoginFallback() {
   return (
     <LoginShell>
-      <button
-        type="button"
-        disabled
-        aria-disabled="true"
-        className="flex w-full cursor-wait items-center justify-center gap-3 rounded-xl border border-gray-border bg-white px-4 py-3 text-label-xl-regular mobile:text-label-l-regular font-medium text-[#1f1f1f] opacity-70 shadow-sm"
-      >
-        <GoogleMark className="h-5 w-5 shrink-0" />
-        <span>Google로 계속하기</span>
-      </button>
+      <GoogleLoginButton disabled />
     </LoginShell>
   );
 }
