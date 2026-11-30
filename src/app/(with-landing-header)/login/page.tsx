@@ -81,7 +81,13 @@ function LoginShell({ children }: { children: ReactNode }) {
         <div className="flex flex-col items-center gap-20 pb-16 text-center max-md:pb-12 mobile:pb-12">
           <div className="flex flex-col items-center gap-6">
             <div className="pl-1.5">
-              <Image src="/login/symbol.svg" alt="우때 로고" width={31} height={30} />
+              <Image
+                src="/landing/figma/symbol.svg"
+                alt="우때 로고"
+                width={30}
+                height={30}
+                className="h-[30px] w-auto"
+              />
             </div>
             <div className="flex min-h-[73px] flex-col justify-center gap-1.5">
               <h1 className="text-heading-s text-text">
