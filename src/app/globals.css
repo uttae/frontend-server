@@ -58,6 +58,12 @@ html:has([data-new-trip-page]) {
   background-color: var(--color-fill-default);
 }
 
+@media (width >= 48rem) {
+  html:has([data-new-trip-page]) {
+    scrollbar-gutter: stable both-edges;
+  }
+}
+
 .chat-message-list-scroll {
   overflow-x: hidden;
   overflow-y: auto;
