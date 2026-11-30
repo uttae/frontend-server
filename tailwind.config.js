@@ -121,9 +121,14 @@ module.exports = {
           from: { opacity: "0", transform: "translateY(-4px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
+        bubbleFloat: {
+          from: { transform: "translateY(0)" },
+          to: { transform: "translateY(-4px)" },
+        },
       },
       animation: {
         "chat-history-in": "chatHistoryIn 0.2s ease-out forwards",
+        "bubble-float": "bubbleFloat 1s ease-in-out infinite alternate",
       },
     },
   },

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 
 import { AnalyticsEvents, trackAnalyticsEvent, type AnalyticsEventParamsMap } from "@/lib/analytics/track";
@@ -18,9 +19,10 @@ export function LandingActionLink({
   className?: string;
   analytics?: Omit<AnalyticsEventParamsMap["cta_click"], "page_type">;
 }) {
+  const pathname = usePathname();
   const trackActivation = (event: MouseEvent<HTMLAnchorElement>) => {
     const isActivation = event.type === "auxclick" ? event.button === 1 : event.button === 0;
-    if (!analytics || !isActivation) return;
+    if (!analytics || !isActivation || pathname !== "/") return;
     trackAnalyticsEvent(AnalyticsEvents.ctaClick, {
       page_type: "landing",
       ...analytics,

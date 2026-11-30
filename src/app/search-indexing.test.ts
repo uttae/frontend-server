@@ -13,7 +13,7 @@ function routeSource(relativePath: string): string {
 
 describe("route search-indexing metadata boundaries", () => {
   it.each([
-    ["page.tsx", "/"],
+    ["(with-landing-header)/page.tsx", "/"],
     ["terms/page.tsx", "/terms"],
     ["privacy/page.tsx", "/privacy"],
     ["operations-policy/page.tsx", "/operations-policy"],
@@ -23,9 +23,9 @@ describe("route search-indexing metadata boundaries", () => {
   });
 
   it.each([
-    ["login/layout.tsx", "NOINDEX_FOLLOW_METADATA"],
+    ["(with-landing-header)/login/layout.tsx", "NOINDEX_FOLLOW_METADATA"],
     ["privacy-settings/page.tsx", "NOINDEX_FOLLOW_METADATA"],
-    ["login/agreements/layout.tsx", "NOINDEX_NOFOLLOW_METADATA"],
+    ["(with-landing-header)/login/agreements/layout.tsx", "NOINDEX_NOFOLLOW_METADATA"],
     ["auth/callback/layout.tsx", "NOINDEX_NOFOLLOW_METADATA"],
     ["join/[inviteCode]/layout.tsx", "NOINDEX_NOFOLLOW_METADATA"],
     ["home/layout.tsx", "NOINDEX_NOFOLLOW_METADATA"],
