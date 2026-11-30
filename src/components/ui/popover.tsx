@@ -22,7 +22,7 @@ const popoverContentVariants = cva(
           "w-[min(305px,calc(100vw-2rem))] gap-4 rounded-[12px] bg-fill-elevate p-6 text-text shadow-[0_2px_10px_rgba(31,34,41,0.10)]",
         bare: "w-(--anchor-width)",
         modal:
-          "w-(--anchor-width) gap-5 rounded-[12px] bg-fill-elevate p-5 text-text shadow-[0_2px_10px_rgb(31_34_41/0.1)]",
+          "w-(--anchor-width) gap-5 rounded-[12px] bg-fill-elevate p-5 text-text shadow-[0_2px_10px_rgb(31_34_41/0.1)] data-ending-style:transition-none",
       },
     },
     defaultVariants: { variant: "panel" },
