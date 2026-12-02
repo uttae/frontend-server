@@ -77,7 +77,6 @@ export function MobileMapSearch({ confirm, invalidate, clearSearch, scopeKey, in
         status: "done",
         error: null,
         termination: "not-requested",
-        resolution: null,
         query: item.name,
         confirmationKind: "specific",
       });

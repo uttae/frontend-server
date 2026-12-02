@@ -99,9 +99,6 @@ beforeEach(async () => {
       if (String(url).endsWith("/places/resolve"))
         return Response.json({
           detail: rawDetail,
-          source: "GOOGLE",
-          cacheStatus: "MISS",
-          googleDetailsRequested: true,
           termination: "SUCCEEDED",
         });
       throw new Error(`Unexpected HTTP ${String(url)}`);
@@ -331,9 +328,6 @@ it("scope loss during resolve cannot seed cache or display stale detail", async 
     finish(
       Response.json({
         detail: rawDetail,
-        source: "GOOGLE",
-        cacheStatus: "MISS",
-        googleDetailsRequested: true,
         termination: "SUCCEEDED",
       }),
     );
@@ -343,13 +337,10 @@ it("scope loss during resolve cannot seed cache or display stale detail", async 
   expect(usePlaceSearchStore.getState().items).toEqual([]);
   expect(network.track).not.toHaveBeenCalled();
 });
-it("cache HIT never falsely marks termination completed", async () => {
+it("retains NOT_TERMINATED after a successful resolve", async () => {
   vi.mocked(apiFetch).mockResolvedValue(
     Response.json({
       detail: rawDetail,
-      source: "CACHE",
-      cacheStatus: "HIT",
-      googleDetailsRequested: false,
       termination: "NOT_TERMINATED",
     }),
   );

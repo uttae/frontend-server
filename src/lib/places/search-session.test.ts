@@ -23,9 +23,6 @@ const detail = {
 };
 const response = {
   detail,
-  source: "GOOGLE",
-  cacheStatus: "MISS",
-  googleDetailsRequested: true,
   termination: "SUCCEEDED",
 };
 let client: QueryClient;
@@ -71,14 +68,11 @@ describe("server session confirmation", () => {
     expect(onAnchor).toHaveBeenCalledTimes(1);
     expect(search).not.toHaveBeenCalled();
   });
-  it("frontend cache HIT still resolves; keeps server HIT distinct from termination", async () => {
+  it("uses server termination even when detail is already cached", async () => {
     client.setQueryData(placeDetailQueryKey("first"), detail);
     vi.mocked(apiFetch).mockResolvedValue(
       Response.json({
         ...response,
-        source: "CACHE",
-        cacheStatus: "HIT",
-        googleDetailsRequested: false,
         termination: "NOT_TERMINATED",
       }),
     );
@@ -86,7 +80,6 @@ describe("server session confirmation", () => {
     const result = await confirmPlaceSearch(args);
     expect(apiFetch).toHaveBeenCalledTimes(1);
     expect(result?.termination).toBe("NOT_TERMINATED");
-    expect(result?.anchor?.source).toBe("CACHE");
   });
   it("specific resolves full response with zero Text Search", async () => {
     const { args, search } = setup({ kind: "specific" });
@@ -167,16 +160,20 @@ describe("server session confirmation", () => {
     await expect(confirmPlaceSearch(args)).rejects.toMatchObject({ status, code });
     expect(apiFetch).toHaveBeenCalledTimes(1);
   });
-  it("MISS replay preserves SUCCEEDED despite no Google request this time", async () => {
-    vi.mocked(apiFetch).mockResolvedValue(
-      Response.json({ ...response, source: "SESSION_REPLAY", googleDetailsRequested: false }),
-    );
+  it.each([
+    ["current", {}],
+    ["legacy replay", { source: "SESSION_REPLAY", cacheStatus: "MISS", googleDetailsRequested: false }],
+  ] as const)("uses only detail and termination from the %s response", async (_label, extras) => {
+    vi.mocked(apiFetch).mockResolvedValue(Response.json({ detail, termination: "SUCCEEDED", ...extras }));
     const { args } = setup({ kind: "specific" });
-    expect((await confirmPlaceSearch(args))?.anchor).toMatchObject({
-      source: "SESSION_REPLAY",
-      cacheStatus: "MISS",
-      googleDetailsRequested: false,
+    const onResolved = vi.fn();
+    const result = await confirmPlaceSearch({ ...args, onResolved });
+    expect(onResolved).toHaveBeenCalledExactlyOnceWith({ detail, termination: "SUCCEEDED" });
+    expect(result?.anchor).toEqual({
+      detail,
       termination: "SUCCEEDED",
+      googlePlaceId: "first",
+      location: detail.location,
     });
   });
   it("blank/no-center never makes outbound requests", async () => {
@@ -191,7 +188,7 @@ describe("server session confirmation", () => {
 it("IN_PROGRESS retries once after delay with identical token/place, then accepts replay", async () => {
   vi.mocked(apiFetch)
     .mockResolvedValueOnce(Response.json({ code: "PLACE_SESSION_IN_PROGRESS", message: "진행 중" }, { status: 409 }))
-    .mockResolvedValueOnce(Response.json({ ...response, source: "SESSION_REPLAY", googleDetailsRequested: false }));
+    .mockResolvedValueOnce(Response.json(response));
   const { args } = setup({ kind: "specific" });
   const result = await confirmPlaceSearch(args);
   expect(result?.termination).toBe("SUCCEEDED");
