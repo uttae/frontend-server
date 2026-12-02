@@ -151,7 +151,6 @@ export function useMapPlaceSearch(mobile: boolean) {
       error: null,
       expanded: false,
       termination: "not-requested",
-      resolution: null,
     });
     setSelectedPlace(null);
     if (!mobile) usePlaceSearchStore.setState({ selectedId: null });
@@ -169,12 +168,6 @@ export function useMapPlaceSearch(mobile: boolean) {
         onResolved: (resolved) => {
           usePlaceSearchStore.setState({
             termination: resolved.termination,
-            resolution: {
-              source: resolved.source,
-              cacheStatus: resolved.cacheStatus,
-              googleDetailsRequested: resolved.googleDetailsRequested,
-              termination: resolved.termination,
-            },
           });
         },
         search: async (params) => {

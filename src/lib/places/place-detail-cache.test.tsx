@@ -63,9 +63,6 @@ it("resolved full raw response seeds canonical cache and later panels reuse it w
   vi.mocked(apiFetch).mockResolvedValue(
     Response.json({
       detail,
-      source: "GOOGLE",
-      cacheStatus: "MISS",
-      googleDetailsRequested: true,
       termination: "SUCCEEDED",
     }),
   );

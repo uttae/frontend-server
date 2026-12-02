@@ -80,9 +80,6 @@ it("specific Details failure retry returns to that input with a fresh session an
             regularOpeningHours: null,
             reviews: [],
           },
-          source: "GOOGLE",
-          cacheStatus: "MISS",
-          googleDetailsRequested: true,
           termination: "SUCCEEDED",
         });
       }
