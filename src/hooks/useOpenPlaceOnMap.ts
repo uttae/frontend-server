@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMobileView } from "@/contexts/MobileViewContext";
 import { useSelectedPlace, type SetSelectedPlaceOptions } from "@/contexts/SelectedPlaceContext";
 import { useCurrentRoomId } from "@/hooks/use-room-id";
+import { routeShowsDesktopMap } from "@/lib/layout/mainChromeLayoutWidth";
 import { writeRoomMapViewport } from "@/lib/map-room-viewport-storage";
 import { isMobileMapPathname, MOBILE_MAP_PATH } from "@/lib/mobile-view";
 import type { SearchResultCardProps } from "@/types/place";
@@ -25,6 +26,7 @@ export function useOpenPlaceOnMap() {
       const alreadyOnMap = isMobileMapPathname(pathname);
       if (!isMobileDevice || alreadyOnMap) {
         setSelectedPlace(place, options);
+        if (!isMobileDevice && !routeShowsDesktopMap(pathname)) router.push("/plan");
         return;
       }
 

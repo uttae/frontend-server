@@ -13,6 +13,7 @@ import { MapWithDetailPanel } from "@/components/map";
 
 import { MobileMainTabs } from "@/components/mobile/MobileMainTabs";
 import { MAIN_MAP_MIN_WIDTH_PX, MAIN_WORKSPACE_MIN_WIDTH_PX } from "@/lib/layout-tokens";
+import { routeShowsDesktopMap } from "@/lib/layout/mainChromeLayoutWidth";
 import { TravelToolsSwitcher } from "@/components/mobile/TravelToolsSwitcher";
 
 import HeaderBar from "./HeaderBar";
@@ -40,9 +41,8 @@ export function MainLayoutChrome({ children }: { children: ReactNode }) {
   const showDesktopChat = !isMobileDevice && chatState === "maximized";
 
   const isPackingRoute = isPackingPath(pathname);
-  const showFullWidthPacking = isPackingRoute && !showDesktopChat;
   const { roomId } = useCurrentRoomId();
-  const showDesktopMap = !isMobileDevice && (pathname !== "/cost" || showDesktopChat) && !showFullWidthPacking;
+  const showDesktopMap = !isMobileDevice && routeShowsDesktopMap(pathname);
   const [mapMountedRoom, setMapMountedRoom] = useState<string | null>(null);
   if (showDesktopMap && roomId && mapMountedRoom !== roomId) {
     setMapMountedRoom(roomId);
