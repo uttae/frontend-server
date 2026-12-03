@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, type ReactNode, useState } from "react";
 
 import { CloseIcon } from "@/assets/icons";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AGREEMENT_PUBLIC_PATH } from "@/lib/agreements/paths";
@@ -81,13 +81,7 @@ function LoginShell({ children }: { children: ReactNode }) {
         <div className="flex flex-col items-center gap-20 pb-16 text-center mobile:pb-12">
           <div className="flex flex-col items-center gap-6">
             <div className="pl-1.5">
-              <Image
-                src="/landing/figma/symbol.svg"
-                alt="우때 로고"
-                width={30}
-                height={30}
-                className="h-[30px] w-auto"
-              />
+              <BrandLogo variant="symbol" size="md" />
             </div>
             <div className="flex min-h-[73px] flex-col justify-center gap-1.5">
               <h1 className="text-heading-s text-text">

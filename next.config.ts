@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
     root: process.cwd(),
     rules: {
       "*.svg": {
-        condition: { path: /src\/assets\/icons\// },
+        condition: { path: /src\/assets\/(icons|brand)\// },
         loaders: [
           {
             loader: "@svgr/webpack",

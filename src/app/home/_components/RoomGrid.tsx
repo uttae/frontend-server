@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Spinner } from "@/components/ui/spinner";
 import { RoomListItem } from "@/lib/api/rooms";
 import { RoomCard } from "./RoomCard";
@@ -46,22 +46,12 @@ export function RoomGrid({ rooms, isLoading, isError, onRetry, onDelete, onLeave
     return (
       <div className="flex flex-col items-center justify-center gap-10 rounded-[8px] bg-fill px-5 py-20 text-center mobile:min-h-[410px] mobile:justify-start mobile:rounded-none mobile:bg-transparent mobile:px-0 mobile:pb-0 mobile:pt-[60px]">
         <div className="flex flex-col items-center gap-5 mobile:gap-3">
-          <div aria-hidden className="size-10 mobile:size-[30px]">
-            <Image
-              src="/rooms/figma/empty-symbol-desktop.svg"
-              alt=""
-              width={40}
-              height={40}
-              className="block mobile:hidden"
-            />
-            <Image
-              src="/rooms/figma/empty-symbol-mobile.svg"
-              alt=""
-              width={30}
-              height={30}
-              className="hidden mobile:block"
-            />
-          </div>
+          <BrandLogo
+            variant="symbol"
+            size="lg"
+            alt=""
+            className="text-[var(--gray-300)] mobile:h-[30px] mobile:text-icon-disabled"
+          />
           <p className="text-body-m-emphasis text-text-subtle mobile:text-body-s-regular">
             아직 생성된 여행방이 없어요
             <br />

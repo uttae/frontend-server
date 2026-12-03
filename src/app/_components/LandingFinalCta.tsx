@@ -1,5 +1,6 @@
 import { LandingActionLink } from "@/app/_components/LandingActionLink";
 import { LandingArtwork } from "@/app/_components/LandingArtwork";
+import { BrandLogo } from "@/components/BrandLogo";
 import styles from "./landing.module.css";
 
 export function LandingFinalCta() {
@@ -14,13 +15,7 @@ export function LandingFinalCta() {
           className={styles.ctaBackground}
         />
         <div className={styles.finalCopy}>
-          <LandingArtwork
-            name="cta-symbol.svg"
-            mobileName="mobile-cta-symbol.svg"
-            width={40}
-            height={40}
-            className={styles.ctaSymbol}
-          />
+          <BrandLogo variant="symbol" alt="" className={styles.ctaSymbol} />
           <h2>
             <span>우때, </span>우리 함께할 때
           </h2>

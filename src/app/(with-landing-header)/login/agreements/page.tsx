@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -20,6 +19,7 @@ import {
 import { AgreementConsentSection } from "@/components/agreements/AgreementConsentSection";
 import type { AgreementConsentState } from "@/components/agreements/AgreementConsentSection";
 import { CloseIcon } from "@/assets/icons";
+import { BrandLogo } from "@/components/BrandLogo";
 import { AuthFlowSpinner } from "@/components/auth/AuthFlowSpinner";
 import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -149,7 +149,7 @@ export default function LoginAgreementsPage() {
         </div>
         <div className="mx-auto flex w-full max-w-[471px] flex-col gap-8 px-8 pb-16 mobile:pb-8">
           <div className="flex flex-col items-start gap-8">
-            <Image src="/login/combination.svg" alt="우때 로고" width={102} height={30} />
+            <BrandLogo size="md" />
             <div className="flex min-h-[73px] flex-col justify-center gap-1.5">
               <h1 className="text-heading-s text-text">{isSignup ? "서비스 약관 동의" : "변경된 약관 재동의"}</h1>
               <p className="text-body-s-regular text-text">

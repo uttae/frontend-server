@@ -39,8 +39,8 @@ export function SiteFooter({
     return (
       <footer className={cn("bg-fill text-text mobile:hidden", className)}>
         <div className="mx-auto flex max-w-[1184px] flex-col gap-5 px-6 pb-20 pt-[60px] mobile:p-8">
-          <Link href="/" aria-label="우때 홈" className="w-fit [&_img]:h-[22px] [&_img]:w-[73px]">
-            <BrandLogo variant="combination" size="S" />
+          <Link href="/" aria-label="우때 홈" className="w-fit">
+            <BrandLogo size="sm" />
           </Link>
           <nav
             aria-label="정책 문서"

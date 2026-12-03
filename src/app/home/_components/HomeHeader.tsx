@@ -46,9 +46,7 @@ export function HomeHeader() {
       className={`sticky top-0 z-40 h-16 shrink-0 border-b border-border-subtle bg-fill-subtle mobile:h-14 ${pathname === "/home" ? "mobile:border-b" : "mobile:border-b-0"}`}
     >
       <div className="mx-auto flex h-full max-w-[1184px] items-center justify-between gap-4 px-6 mobile:px-5">
-        <div className="[&_img]:h-[22px] [&_img]:w-[75.5px]">
-          <BrandLogo variant="combination" size="S" alt="로고" />
-        </div>
+        <BrandLogo size="sm" alt="로고" />
 
         <DropdownMenu>
           <DropdownMenuTrigger
