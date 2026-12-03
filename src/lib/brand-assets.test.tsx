@@ -126,18 +126,36 @@ async function expectGlyphPng(bytes: Buffer, size: number, contentRatio = APP_IC
   expectBrandGlyph(data, size, contentRatio);
 }
 
-describe("official blue glyph assets", () => {
+const svgClasses = (html: string) => html.match(/^<svg [^>]*class="([^"]*)"/)?.[1].split(" ") ?? [];
+
+describe("BrandLogo", () => {
   it.each([
-    ["S", 23],
-    ["M", 45],
-    ["L", 90],
-  ] as const)("renders symbol %s with the original glyph proportions and accessible name", (size, dimension) => {
-    const html = renderToStaticMarkup(<BrandLogo variant="symbol" size={size} />);
-    expect(html).toContain(`src="/brand/Glyph_${size}.svg"`);
-    expect(html).toContain(`width="${dimension}" height="${dimension}"`);
-    expect(html).toContain('alt="우때 로고"');
+    ["sm", "h-[22px]"],
+    ["md", "h-[30px]"],
+    ["lg", "h-10"],
+  ] as const)("draws size %s at its Brand height with the logo's accessible name", (size, heightClass) => {
+    const html = renderToStaticMarkup(<BrandLogo size={size} />);
+    expect(html).toContain('role="img"');
+    expect(html).toContain('aria-label="우때 로고"');
+    expect(svgClasses(html)).toEqual(expect.arrayContaining([heightClass, "w-auto"]));
   });
 
+  it("hides a decorative logo from assistive technology", () => {
+    const html = renderToStaticMarkup(<BrandLogo variant="symbol" alt="" />);
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).not.toContain("role=");
+    expect(html).not.toContain("aria-label=");
+  });
+
+  it("colors only the symbol with the tone and keeps the wordmark in text/default", () => {
+    const html = renderToStaticMarkup(<BrandLogo tone="secondary" />);
+    expect(svgClasses(html)).toContain("text-secondary");
+    expect(html.match(/fill="currentColor"/g)).toHaveLength(3);
+    expect(html.match(/fill="#16181D"/g)).toHaveLength(3);
+  });
+});
+
+describe("official blue glyph assets", () => {
   it.each(appIconPngs)("exports %s as a transparent, safely inset blue PNG", async (url, size) => {
     expect((await sharp(asset(url)).metadata()).format).toBe("png");
     await expectGlyphPng(asset(url), size);

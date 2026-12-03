@@ -17,7 +17,7 @@ export function PolicyPageShell({ title, children, className }: Props) {
       <header className="relative z-10 border-b border-gray-border/60 bg-white/80 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
           <Link href="/" className="inline-flex items-center gap-2">
-            <BrandLogo variant="combination" size="S" alt="로고" />
+            <BrandLogo size="sm" alt="로고" />
           </Link>
           <h1 className="text-body-m-emphasis mobile:text-body-s-emphasis font-semibold text-neutral-900 sm:text-title-s">
             {title}

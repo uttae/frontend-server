@@ -207,7 +207,7 @@ const HeaderBar = ({
               className="flex size-11 items-center justify-center rounded-full"
               aria-label="홈으로 이동"
             >
-              <BrandLogo variant="symbol" size="S" alt="" />
+              <BrandLogo variant="symbol" size="sm" alt="" />
             </Link>
           </div>
           <div className="flex min-w-0 flex-1 items-center justify-between gap-5 ps-5 pe-3 @min-[480px]/header:pe-5">
