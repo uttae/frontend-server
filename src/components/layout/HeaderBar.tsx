@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
@@ -31,7 +30,6 @@ import { HeaderMemberPreview } from "./HeaderMemberPreview";
 import { FEEDBACK_FORM_CLICKED_KEY } from "./sidebarFeedbackForm";
 
 const mobileIcon = {
-  roomLogo: "/icons/mobile/room-logo.svg",
   calendar: "/icons/mobile/calendar.svg",
   map: "/icons/mobile/map.svg",
   menu: "/icons/mobile/menu.svg",
@@ -136,7 +134,7 @@ const HeaderBar = ({
                 aria-label="홈으로 이동"
                 className="flex size-11 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-primary"
               >
-                <Image src={mobileIcon.roomLogo} alt="" width={22} height={22} />
+                <BrandLogo variant="symbol" size="sm" alt="" />
               </Link>
             )}
             <div className="min-w-0 flex-1">{mobileTitle}</div>
