@@ -1,8 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
-import styles from "./landing.module.css";
-
 export function LandingArtwork({
   name,
   mobileName,
@@ -43,26 +41,5 @@ export function LandingArtwork({
     </picture>
   ) : (
     image
-  );
-}
-
-export function LandingLogo() {
-  return (
-    <span className={styles.logo} aria-hidden="true">
-      <LandingArtwork
-        name="wordmark.svg"
-        mobileName="mobile-wordmark.svg"
-        width={61.6858}
-        height={30.0094}
-        className={styles.wordmark}
-      />
-      <LandingArtwork
-        name="symbol.svg"
-        mobileName="mobile-symbol.svg"
-        width={29.8368}
-        height={29.9922}
-        className={styles.symbol}
-      />
-    </span>
   );
 }
