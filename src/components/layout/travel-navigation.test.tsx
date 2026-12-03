@@ -246,11 +246,16 @@ it("hides the unread badge when no messages are unread", async () => {
   await render();
   expect(items()[4].querySelector("span.pointer-events-none")).toBeNull();
 });
-it("shows labeled feedback and bug report links in the sidebar", async () => {
+it("ends the desktop sidebar with a single external feedback link", async () => {
   await render();
   const sidebar = host.querySelector("aside")!;
-  expect(sidebar.querySelector('a[aria-label="피드백 설문"]')?.textContent).toContain("피드백");
-  expect(sidebar.querySelector('a[aria-label="버그 제보"]')?.textContent).toContain("버그 제보");
+  const links = [...sidebar.querySelectorAll("a")];
+  const feedback = links.at(-1);
+  expect(links.filter((link) => link.origin !== location.origin)).toEqual([feedback]);
+  expect(feedback?.getAttribute("aria-label")).toBe("피드백 설문");
+  expect(feedback?.textContent).toBe("피드백");
+  expect(feedback?.href).toBe("https://forms.gle/oeRxQWxF5JZ4zFsQ6");
+  expect(feedback?.target).toBe("_blank");
 });
 it("mobile uses the four Figma destinations, with travel tools opening expenses", async () => {
   state.mobile = true;
