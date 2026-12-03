@@ -2,56 +2,32 @@ import { readFile, writeFile } from "node:fs/promises";
 
 import sharp from "sharp";
 
-const brandSource = await readFile("public/brand/Glyph_L.svg");
-const faviconSource = await readFile("public/landing/figma/symbol.svg");
+const BRAND_BLUE = "#0183FF";
+const symbol = await readFile("src/assets/brand/symbol.svg", "utf8");
+const tabIconSource = Buffer.from(symbol.replaceAll("currentColor", BRAND_BLUE));
+const appIconSource = Buffer.from(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="130" height="130" viewBox="0 0 130 130">` +
+    `<rect width="130" height="130" fill="${BRAND_BLUE}"/>` +
+    `<g transform="translate(26 23) scale(${84 / 40})">` +
+    symbol.replace(/^\s*<svg[^>]*>|<\/svg>\s*$/g, "").replaceAll("currentColor", "#FDFDFD") +
+    `</g></svg>`,
+);
+
 const outputs = [
-  { path: "public/brand/Glyph.png", size: 1200, source: brandSource, sourceSize: 90, ratio: 1 },
-  {
-    path: "public/favicon/favicon-16x16.png",
-    size: 16,
-    source: faviconSource,
-    sourceSize: 30,
-    ratio: 7 / 8,
-    browser: true,
-  },
-  {
-    path: "public/favicon/favicon-32x32.png",
-    size: 32,
-    source: faviconSource,
-    sourceSize: 30,
-    ratio: 7 / 8,
-    browser: true,
-  },
-  {
-    path: "public/favicon/apple-touch-icon.png",
-    size: 180,
-    source: faviconSource,
-    sourceSize: 30,
-    ratio: 0.65,
-  },
-  {
-    path: "public/favicon/android-chrome-192x192.png",
-    size: 192,
-    source: faviconSource,
-    sourceSize: 30,
-    ratio: 0.65,
-  },
-  {
-    path: "public/favicon/android-chrome-512x512.png",
-    size: 512,
-    source: faviconSource,
-    sourceSize: 30,
-    ratio: 0.65,
-  },
+  { path: "public/favicon/favicon-16x16.png", size: 16, browser: true },
+  { path: "public/favicon/favicon-32x32.png", size: 32, browser: true },
+  { path: "public/favicon/apple-touch-icon.png", size: 180 },
+  { path: "public/favicon/android-chrome-192x192.png", size: 192 },
+  { path: "public/favicon/android-chrome-512x512.png", size: 512 },
 ];
 
-function render(source, sourceSize, size, ratio) {
-  const contentSize = Math.round(size * ratio);
+function renderTabIcon(size) {
+  const contentSize = Math.round(size * (7 / 8));
   const remaining = size - contentSize;
   const leading = Math.floor(remaining / 2);
   const trailing = remaining - leading;
 
-  return sharp(source, { density: (72 * size) / sourceSize })
+  return sharp(tabIconSource, { density: (72 * size) / 40 })
     .resize(contentSize, contentSize, { fit: "fill" })
     .extend({
       top: leading,
@@ -62,21 +38,22 @@ function render(source, sourceSize, size, ratio) {
     });
 }
 
+function renderAppIcon(size) {
+  return sharp(appIconSource, { density: (72 * size) / 130 })
+    .resize(size, size, { fit: "fill" })
+    .flatten({ background: BRAND_BLUE });
+}
+
 const browserOnly = process.argv.includes("--browser-only");
 for (const output of outputs) {
   if (browserOnly && !output.browser) continue;
 
-  await writeFile(
-    output.path,
-    await render(output.source, output.sourceSize, output.size, output.ratio).png().toBuffer(),
-  );
+  const image = output.browser ? renderTabIcon(output.size) : renderAppIcon(output.size);
+  await writeFile(output.path, await image.png().toBuffer());
 }
 
 async function renderIcoFrame(size) {
-  const { data } = await render(faviconSource, 30, size, 7 / 8)
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
+  const { data } = await renderTabIcon(size).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const header = Buffer.alloc(40);
   header.writeUInt32LE(40, 0);
   header.writeInt32LE(size, 4);
