@@ -23,7 +23,6 @@ vi.mock("@/stores/session-store", () => ({ useSessionStore: () => "room" }));
 vi.mock("@/app/(main)/bookmark/context", () => ({ useBookmarkFolders: () => ({ folders: [] }) }));
 vi.mock("@/lib/analytics/track", () => ({ AnalyticsEvents: {}, trackAnalyticsEvent: vi.fn() }));
 import HeaderBar from "./HeaderBar";
-import { SidebarContactButton } from "./SidebarContactButton";
 import { BookmarkFoldersView } from "@/app/(main)/bookmark/_components/BookmarkFoldersView";
 import { AddBookmarkModal } from "@/app/(main)/bookmark/_components/AddBookmarkModal";
 
@@ -38,17 +37,6 @@ describe("planning chrome", () => {
     expect(logo?.getAttribute("aria-hidden")).toBe("true");
     expect(logo?.classList.contains("h-[22px]")).toBe(true);
     expect(container.querySelectorAll('[data-slot="brand-logo"]')).toHaveLength(1);
-  });
-  it("links directly to the approved bug report form with a consistent label and tooltip", () => {
-    const container = document.createElement("div");
-    container.innerHTML = renderToStaticMarkup(<SidebarContactButton />);
-    const link = container.querySelector("a");
-    expect(link?.getAttribute("href")).toBe(
-      "https://docs.google.com/forms/d/e/1FAIpQLSfVohOtffMZkZwybOtNfZtMbDS-vl1u0QAfP9XM3w5hXDLEkA/viewform?usp=header",
-    );
-    expect(link?.getAttribute("aria-label")).toBe("버그 제보");
-    expect(link?.getAttribute("title")).toBe("버그 제보");
-    expect(container.querySelector('[role="dialog"]')).toBeNull();
   });
   it("uses the creation label in the bookmark tab and modal", async () => {
     const html = renderToStaticMarkup(<BookmarkFoldersView />);

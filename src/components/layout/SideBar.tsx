@@ -9,7 +9,6 @@ import { MAIN_SIDEBAR_RAIL_WIDTH } from "@/lib/layout-tokens";
 
 import { SidebarChatUnreadBadge } from "./SidebarChatUnreadBadge";
 import { SidebarFeedbackFormButton } from "./SidebarFeedbackFormButton";
-import { SidebarContactButton } from "./SidebarContactButton";
 import { SidebarIcon } from "./SidebarIcon";
 import { SidebarNavItem } from "./SidebarNavItem";
 import { sidebarNavButtonClassName } from "./sidebarNavButton";
@@ -70,7 +69,6 @@ function SideBar() {
       </nav>
       <div className="mt-auto flex w-full shrink-0 flex-col items-center">
         <SidebarFeedbackFormButton />
-        <SidebarContactButton />
       </div>
     </aside>
   );
