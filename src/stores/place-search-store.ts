@@ -18,7 +18,6 @@ type PlaceSearchState = {
   status: "idle" | "pending" | "done" | "error";
   error: string | null;
   termination: PlaceResolveResponse["termination"] | "failed" | "not-requested";
-  resolution: Omit<PlaceResolveResponse, "detail"> | null;
   setScope: (scope: string) => void;
   invalidate: () => number;
   select: (id: string | null) => void;
@@ -36,7 +35,6 @@ const empty = {
   status: "idle" as const,
   error: null,
   termination: "not-requested" as const,
-  resolution: null,
 };
 export const usePlaceSearchStore = create<PlaceSearchState>((set, get) => ({
   ...empty,

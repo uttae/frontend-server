@@ -131,9 +131,6 @@ async function render(mobile: boolean) {
       const body = JSON.parse(init!.body as string);
       return Response.json({
         detail: client.getQueryData(placeDetailQueryKey(body.googlePlaceId)),
-        source: "CACHE",
-        cacheStatus: "HIT",
-        googleDetailsRequested: false,
         termination: "NOT_TERMINATED",
       });
     });

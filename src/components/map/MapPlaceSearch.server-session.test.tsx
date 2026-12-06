@@ -66,13 +66,13 @@ afterEach(async () => {
   await cleanup?.();
   vi.useRealTimers();
 });
-it.each(["MISS", "HIT"] as const)(
-  "%s selected card and panels reuse complete resolve DTO with exact HTTP counts",
-  async (cacheStatus) => {
+it.each(["empty", "populated"] as const)(
+  "with %s local cache, selected card and panels reuse complete resolve DTO with exact HTTP counts",
+  async (localCache) => {
     vi.useFakeTimers();
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     registerQueryClient(client);
-    if (cacheStatus === "HIT") client.setQueryData(placeDetailQueryKey("chosen"), { ...detail, name: "이전 캐시" });
+    if (localCache === "populated") client.setQueryData(placeDetailQueryKey("chosen"), { ...detail, name: "이전 캐시" });
     useSessionStore.setState({ currentRoomId: "room" });
     usePlaceSearchStore.getState().clear();
     useMapCenterStore.setState({ mapCenter: { lat: 1, lng: 2 } });
@@ -105,10 +105,7 @@ it.each(["MISS", "HIT"] as const)(
           expect(JSON.parse(init!.body as string)).toEqual({ sessionToken: "server-uuid", googlePlaceId: "chosen" });
           return Response.json({
             detail,
-            cacheStatus,
-            source: cacheStatus === "HIT" ? "CACHE" : "GOOGLE",
-            googleDetailsRequested: cacheStatus === "MISS",
-            termination: cacheStatus === "MISS" ? "SUCCEEDED" : "NOT_TERMINATED",
+            termination: "SUCCEEDED",
           });
         }
         throw new Error(`Unexpected supplement HTTP: ${String(url)}`);

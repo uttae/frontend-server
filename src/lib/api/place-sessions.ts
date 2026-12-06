@@ -17,9 +17,6 @@ export type PlacePrediction = {
 };
 export type PlaceResolveResponse = {
   detail: PlaceDetail;
-  source: "CACHE" | "GOOGLE" | "SESSION_REPLAY";
-  cacheStatus: "HIT" | "MISS";
-  googleDetailsRequested: boolean;
   termination: "NOT_TERMINATED" | "SUCCEEDED";
 };
 export class PlaceSessionError extends Error {
@@ -84,6 +81,11 @@ export function autocompletePlaces(
 ) {
   return post<{ suggestions: { placePrediction: PlacePrediction }[] }>("/places/autocomplete", params, signal);
 }
-export function resolvePlaceSession(sessionToken: string, googlePlaceId: string, signal?: AbortSignal) {
-  return post<PlaceResolveResponse>("/places/resolve", { sessionToken, googlePlaceId }, signal);
+export async function resolvePlaceSession(sessionToken: string, googlePlaceId: string, signal?: AbortSignal) {
+  const { detail, termination } = await post<PlaceResolveResponse>(
+    "/places/resolve",
+    { sessionToken, googlePlaceId },
+    signal,
+  );
+  return { detail, termination };
 }
