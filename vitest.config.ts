@@ -6,7 +6,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [
     svgr({
-      include: "src/assets/icons/*.svg",
+      include: "src/assets/{icons,brand}/*.svg",
       svgrOptions: { exportType: "default" },
     }),
   ],

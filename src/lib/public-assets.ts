@@ -1,5 +1,4 @@
 export const brandAssets = {
-  logo: "/brand/textlogo.svg",
   shareImage: "/brand/og_image.png",
 } as const;
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { LandingActionLink } from "@/app/_components/LandingActionLink";
-import { LandingLogo } from "@/app/_components/LandingArtwork";
+import { BrandLogo } from "@/components/BrandLogo";
 import styles from "./landing.module.css";
 
 export function LandingHeader() {
@@ -9,7 +9,7 @@ export function LandingHeader() {
     <header className={`${styles.landing} ${styles.header}`}>
       <div className={styles.headerInner}>
         <Link href="/" aria-label="우때 홈">
-          <LandingLogo />
+          <BrandLogo size="sm" alt="" />
         </Link>
         <div className={styles.headerMenu}>
           <nav aria-label="랜딩 페이지">

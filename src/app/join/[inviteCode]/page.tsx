@@ -86,7 +86,7 @@ export default function JoinPage() {
   if (error) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-gradient-to-b from-bubble-gray/80 via-white to-white px-4">
-        <BrandLogo variant="combination" size="M" alt="우때 로고" />
+        <BrandLogo size="lg" />
         <div className="w-full max-w-sm rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
           <p className="mb-1 font-semibold text-primary">입장 요청 실패</p>
           <p className="text-body-m-regular mobile:text-body-s-regular text-dark-gray">{error}</p>
@@ -103,7 +103,7 @@ export default function JoinPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-gradient-to-b from-bubble-gray/80 via-white to-white px-4">
-      <BrandLogo variant="combination" size="M" alt="우때 로고" />
+      <BrandLogo size="lg" />
       <Spinner aria-label="입장 요청 중" size={32} />
     </div>
   );

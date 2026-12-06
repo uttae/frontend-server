@@ -57,27 +57,6 @@
   justify-content: space-between;
   gap: 8px;
 }
-.logo {
-  position: relative;
-  display: block;
-  width: 71px;
-  height: 22px;
-  flex: none;
-}
-.wordmark {
-  position: absolute;
-  left: 36.1%;
-  top: 0;
-  width: 63.6%;
-  height: 100.03%;
-}
-.symbol {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 30.76%;
-  height: 99.97%;
-}
 .headerMenu {
   display: flex;
   align-items: center;
@@ -779,19 +758,6 @@
   }
   .headerInner {
     padding-inline: min(10.55556vw, 152px);
-  }
-  .logo {
-    width: 73px;
-    height: 22px;
-  }
-  .wordmark {
-    left: 38.36%;
-    width: 61.64%;
-    height: 100%;
-  }
-  .symbol {
-    width: 30.14%;
-    height: 100%;
   }
   .hero {
     background: var(--color-primary-default);

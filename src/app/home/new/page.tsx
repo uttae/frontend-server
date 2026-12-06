@@ -77,7 +77,7 @@ export default function NewTripPage() {
             href="/home"
             className="inline-flex rounded-md transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <BrandLogo alt="로고" variant="combination" size="M" className="h-10 w-auto" />
+            <BrandLogo alt="로고" size="lg" />
           </Link>
           <h1 className="text-center text-heading-s text-black">새로운 여행 계획하기</h1>
         </div>
