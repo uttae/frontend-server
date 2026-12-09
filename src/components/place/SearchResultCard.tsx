@@ -34,6 +34,7 @@ function SearchResultThumbnail({
       {resolvedImage ? (
         <img
           src={resolvedImage}
+          referrerPolicy="no-referrer"
           alt={name}
           className="h-full w-full object-cover"
           loading="lazy"

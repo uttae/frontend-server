@@ -78,9 +78,10 @@ it("opens the mobile menu with working destinations and closes it with Escape", 
   expect(trigger.getAttribute("aria-expanded")).toBe("true");
   expect(trigger.getAttribute("aria-label")).toBe("메뉴 닫기");
   const items = [...menu()!.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-  expect(items.map((item) => item.textContent)).toEqual(["방 정보 수정", "초대하기", "피드백", "버그 제보"]);
+  expect(items.map((item) => item.textContent)).toEqual(["방 정보 수정", "초대하기", "피드백"]);
   expect(menu()!.querySelector('a[role="menuitem"][href="/member-settings"]')?.textContent).toContain("초대하기");
-  expect(menu()!.querySelectorAll("a[role='menuitem'][href^='http']")).toHaveLength(2);
+  expect(items.at(-1)?.getAttribute("href")).toBe("https://forms.gle/oeRxQWxF5JZ4zFsQ6");
+  expect(items.at(-1)?.getAttribute("target")).toBe("_blank");
   await act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
   expect(menu()).toBeNull();
   expect(document.activeElement).toBe(trigger);

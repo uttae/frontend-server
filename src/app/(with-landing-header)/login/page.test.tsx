@@ -22,16 +22,18 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import LoginPage from "@/app/login/page";
+import LoginPage from "@/app/(with-landing-header)/login/page";
 
 describe("LoginFallback", () => {
   it("renders meaningful non-interactive login HTML", () => {
     const html = renderToStaticMarkup(<LoginPage />);
 
-    expect(html).toContain("로그인하고 여행 계획을 이어가세요");
-    expect(html).toContain("Google로 계속하기");
+    expect(html).toContain("우리 함께할 때");
+    expect(html).toContain("3초 회원가입!");
+    expect(html).toContain("구글로 로그인");
     expect(html).toContain('href="/"');
-    expect(html).toContain("disabled");
-    expect(html).toContain('aria-disabled="true"');
+    expect(html).toContain('href="/privacy"');
+    expect(html).toContain('href="/terms"');
+    expect(html).toMatch(/<button[^>]*disabled/);
   });
 });

@@ -2,7 +2,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { FEEDBACK_FORM_URL } from "@/lib/contact";
 
 import HomePage from "./page";
 
@@ -24,6 +23,7 @@ let host: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  state.isMobileDevice = true;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -52,12 +52,14 @@ it("includes the room-list site footer in the mobile empty page", async () => {
   expect(footer?.textContent).toContain("서비스명");
 });
 
-it("places the feedback banner before the room list and links it to the form", async () => {
+it.each([true, false])("links the room-list banner to the feedback form (mobile=%s)", async (isMobileDevice) => {
+  state.isMobileDevice = isMobileDevice;
   await act(async () => root.render(<HomePage />));
 
-  const banner = host.querySelector<HTMLAnchorElement>(`a[href="${FEEDBACK_FORM_URL}"]`);
+  const banner = host.querySelector<HTMLAnchorElement>('section[aria-label="배너"] a');
   const heading = host.querySelector("h1");
-  expect(banner).not.toBeNull();
+  expect(banner?.href).toBe("https://forms.gle/oeRxQWxF5JZ4zFsQ6");
+  expect(banner?.target).toBe("_blank");
   expect(heading).not.toBeNull();
   expect(banner?.getAttribute("aria-label")).toContain("피드백 남기기");
   expect(banner?.compareDocumentPosition(heading!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);

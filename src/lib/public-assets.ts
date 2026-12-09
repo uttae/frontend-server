@@ -1,5 +1,4 @@
 export const brandAssets = {
-  logo: "/brand/textlogo.svg",
   shareImage: "/brand/og_image.png",
 } as const;
 
@@ -19,7 +18,6 @@ export const sidebarIcons = {
   bookmark: "/icons/sidebar/bookmark.svg",
   memberSettings: "/icons/sidebar/user-cog.svg",
   roomSettings: "/icons/sidebar/settings.svg",
-  bug: "/icons/sidebar/bug.svg",
 } as const;
 
 export const sidebarWireframeIcons = {
@@ -30,7 +28,6 @@ export const sidebarWireframeIcons = {
   chat: "/icons/sidebar/figma/chat.svg",
   memberSettings: "/icons/sidebar/figma/members.svg",
   feedback: "/icons/sidebar/figma/feedback.svg",
-  bug: "/icons/sidebar/figma/bug.svg",
 } as const;
 
 export const chatAssets = {

@@ -20,11 +20,18 @@ vi.mock("next/image", () => ({
   },
 }));
 
+import WithLandingHeaderLayout from "@/app/(with-landing-header)/layout";
 import { LandingView } from "@/app/_components/LandingView";
+
+const landingPage = (
+  <WithLandingHeaderLayout>
+    <LandingView />
+  </WithLandingHeaderLayout>
+);
 
 describe("LandingView", () => {
   it("renders the final Figma A+C wording and section order in server HTML", () => {
-    const html = renderToStaticMarkup(<LandingView />);
+    const html = renderToStaticMarkup(landingPage);
     const story = [
       "올인원 해외여행",
       "여행을 계획할 때마다",
@@ -54,7 +61,7 @@ describe("LandingView", () => {
   });
 
   it("preserves login, navigation and legal destinations without fake device UI", () => {
-    const html = renderToStaticMarkup(<LandingView />);
+    const html = renderToStaticMarkup(landingPage);
     expect(html.match(/href="\/login"/g)).toHaveLength(3);
     for (const href of [
       "/#features",
@@ -74,7 +81,7 @@ describe("LandingView", () => {
   });
 
   it("ships every rendered illustration locally as nonempty image bytes", () => {
-    const html = renderToStaticMarkup(<LandingView />);
+    const html = renderToStaticMarkup(landingPage);
     const sources = [
       ...[...html.matchAll(/<img[^>]+src="([^"]+)"/g)].map((match) => match[1]),
       ...[...html.matchAll(/<source[^>]+srcset="([^"]+)"/gi)].map((match) => match[1]),
@@ -95,7 +102,7 @@ describe("LandingView", () => {
   });
 
   it("sizes only the four travel PNGs for their responsive artwork widths", () => {
-    const html = renderToStaticMarkup(<LandingView />);
+    const html = renderToStaticMarkup(landingPage);
     const expected = {
       passport: "(min-width: 1440px) 241.36px, (min-width: 720px) 16.76132vw, (max-width: 392px) 104.55px, 122.99px",
       map: "(min-width: 1440px) 260px, (min-width: 720px) 18.05556vw, (max-width: 392px) 122.93px, 144.62px",

@@ -33,6 +33,7 @@ export function HeroImage({
     <div className="h-full overflow-hidden">
       <img
         src={photoUrl}
+        referrerPolicy="no-referrer"
         alt={name}
         className="h-full w-full object-cover"
         onError={(event) =>

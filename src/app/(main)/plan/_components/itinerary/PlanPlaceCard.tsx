@@ -271,8 +271,9 @@ export function PlanPlaceCard({
                   src={visiblePhotoUrl}
                   alt={place.title}
                   fill
+                  unoptimized
+                  referrerPolicy="no-referrer"
                   className="object-cover"
-                  sizes="100px"
                   draggable={false}
                   onError={(event) =>
                     handlePlacePhotoImageError({

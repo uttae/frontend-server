@@ -12,6 +12,8 @@
 | LandingHero 여행 시작하기 | start_trip | hero |
 | LandingFinalCta 여행 시작하기 | start_trip | final |
 
+헤더는 `/`와 로그인 화면(`/login`, `/login/agreements`)이 함께 쓰는 레이아웃(`src/app/(with-landing-header)/layout.tsx`)에 있다. `page_type=landing`이므로 pathname이 `/`일 때만 전송하고, 로그인 화면에서 헤더 로그인 링크를 눌러도 전송하지 않는다.
+
 렌더링/프리패치에는 전송하지 않는다. 기본 클릭과 Enter가 생성하는 네이티브 click을 동일한 핸들러에서 처리한다. keydown에는 별도 이벤트를 전송하지 않는다. 중간 버튼은 auxclick에서만 처리하고 오른쪽 버튼은 제외한다. 재클릭은 새 이벤트다. 기본 링크 이동, modifier, 새 탭 동작을 변경하지 않는다. 로그인 성공 이벤트가 아니다.
 
 ## 섹션

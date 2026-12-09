@@ -67,7 +67,7 @@ it("opens the same dialog from footer and banner without navigation, even with a
 
 const source = (file: string) => readFileSync(`src/${file}`, "utf8");
 it("retains landing and room footers and removes only the requested navigation entries", () => {
-  expect(source("app/_components/LandingView.tsx")).toContain("<SiteFooter");
+  expect(source("app/(with-landing-header)/layout.tsx")).toContain("<SiteFooter");
   expect(source("app/home/(with-header)/layout.tsx")).toContain("<SiteFooter");
   const sidebar = source("components/layout/SideBar.tsx");
   expect(sidebar).not.toContain("PrivacySettingsLink");

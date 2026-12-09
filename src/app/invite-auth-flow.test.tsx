@@ -5,7 +5,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import JoinPage from "./join/[inviteCode]/page";
 import AuthCallbackPage from "./auth/callback/page";
-import LoginAgreementsPage from "./login/agreements/page";
+import LoginAgreementsPage from "./(with-landing-header)/login/agreements/page";
 import {
   saveOAuthPendingSession,
   readGoogleAgreementFlowSession,
@@ -99,9 +99,10 @@ it.each(["signup", "reaccept"] as const)(
     expect(ports.router.replace).toHaveBeenLastCalledWith("/login/agreements?utm_campaign=existing");
     expect(readGoogleAgreementFlowSession()?.kind).toBe(kind);
     await mount(<LoginAgreementsPage />, "/login/agreements?utm_campaign=existing");
+    const label = kind === "signup" ? "동의하고 가입하기" : "동의하고 계속하기";
     const button = renderer!.root
       .findAllByType("button")
-      .find((b) => b.children.includes(kind === "signup" ? "동의하고 가입하기" : "동의하고 계속하기"))!;
+      .find((b) => b.findAll((node) => node.children.includes(label)).length > 0)!;
     expect(button.props.disabled).toBe(false);
     await act(async () => {
       button.props.onClick();

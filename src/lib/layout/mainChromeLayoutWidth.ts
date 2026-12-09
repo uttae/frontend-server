@@ -17,6 +17,10 @@ export function isPlanPath(pathname: string): boolean {
   return pathname === "/plan" || pathname.startsWith("/plan/");
 }
 
+export function routeShowsDesktopMap(pathname: string): boolean {
+  return pathname !== "/cost" && !isPackingPath(pathname);
+}
+
 export function toCssPx(px: number): string {
   return `${Math.max(0, Math.round(px))}px`;
 }
@@ -73,7 +77,7 @@ export function resolveLeftSectionTargetMaxWidthPx({
   isMobile,
   rootFontPx = DEFAULT_ROOT_FONT_PX,
 }: ResolveLeftSectionTargetMaxWidthParams): number | null {
-  if (isMobile || pathname === "/cost" || isPackingPath(pathname)) return null;
+  if (isMobile || !routeShowsDesktopMap(pathname)) return null;
 
   return parseLayoutLengthToPx(width.s2, rootFontPx);
 }
@@ -91,7 +95,7 @@ export function resolveLeftSectionAnimateMaxWidth({
 }
 
 export function resolveDesktopLeftSectionMinWidthPx(pathname = ""): number {
-  if (pathname === "/cost" || isPackingPath(pathname)) {
+  if (!routeShowsDesktopMap(pathname)) {
     return MAIN_WORKSPACE_MIN_WIDTH_PX + MAIN_MAP_MIN_WIDTH_PX;
   }
   return MAIN_WORKSPACE_MIN_WIDTH_PX;

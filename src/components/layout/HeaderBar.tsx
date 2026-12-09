@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
@@ -31,14 +30,12 @@ import { HeaderMemberPreview } from "./HeaderMemberPreview";
 import { FEEDBACK_FORM_CLICKED_KEY } from "./sidebarFeedbackForm";
 
 const mobileIcon = {
-  roomLogo: "/icons/mobile/room-logo.svg",
   calendar: "/icons/mobile/calendar.svg",
   map: "/icons/mobile/map.svg",
   menu: "/icons/mobile/menu.svg",
   edit: "/icons/mobile/edit.svg",
   members: "/icons/mobile/members.svg",
   feedback: "/icons/mobile/feedback.svg",
-  bug: "/icons/mobile/bug.svg",
 } as const;
 
 function MobileMenuIcon({ src }: { src: string }) {
@@ -136,7 +133,7 @@ const HeaderBar = ({
                 aria-label="홈으로 이동"
                 className="flex size-11 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-primary"
               >
-                <Image src={mobileIcon.roomLogo} alt="" width={22} height={22} />
+                <BrandLogo variant="symbol" size="sm" alt="" />
               </Link>
             )}
             <div className="min-w-0 flex-1">{mobileTitle}</div>
@@ -186,14 +183,6 @@ const HeaderBar = ({
                     <MobileMenuIcon src={mobileIcon.feedback} />
                     피드백
                   </DropdownMenuLinkItem>
-                  <DropdownMenuLinkItem
-                    href="https://docs.google.com/forms/d/e/1FAIpQLSfVohOtffMZkZwybOtNfZtMbDS-vl1u0QAfP9XM3w5hXDLEkA/viewform?usp=header"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <MobileMenuIcon src={mobileIcon.bug} />
-                    버그 제보
-                  </DropdownMenuLinkItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -207,7 +196,7 @@ const HeaderBar = ({
               className="flex size-11 items-center justify-center rounded-full"
               aria-label="홈으로 이동"
             >
-              <BrandLogo variant="symbol" size="S" alt="" />
+              <BrandLogo variant="symbol" size="sm" alt="" />
             </Link>
           </div>
           <div className="flex min-w-0 flex-1 items-center justify-between gap-5 ps-5 pe-3 @min-[480px]/header:pe-5">

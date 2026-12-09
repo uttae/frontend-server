@@ -59,6 +59,7 @@ export function OgPlacePreviewCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={visibleUrl}
+            referrerPolicy="no-referrer"
             alt={name}
             className="h-full w-full object-cover"
             loading="lazy"

@@ -90,9 +90,6 @@ it.each([false, true])(
           regularOpeningHours: null,
           reviews: [],
         },
-        source: "GOOGLE",
-        cacheStatus: "MISS",
-        googleDetailsRequested: true,
         termination: "SUCCEEDED",
       }),
     );
@@ -218,9 +215,6 @@ it.each([false, true])(
           regularOpeningHours: null,
           reviews: [],
         },
-        source: "GOOGLE",
-        cacheStatus: "MISS",
-        googleDetailsRequested: true,
         termination: "SUCCEEDED",
       }),
     );

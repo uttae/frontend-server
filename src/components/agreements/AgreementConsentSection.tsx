@@ -1,10 +1,10 @@
 "use client";
 
+import { ChevronRightIcon } from "@/assets/icons";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 
-import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -17,6 +17,8 @@ export type AgreementConsentState = {
   isError: boolean;
   canProceed: boolean;
 };
+
+const FIELD_CLASS_NAME = "flex flex-col gap-5 rounded-md bg-fill-subtle p-5 ring-1 ring-icon-subtle ring-inset";
 
 type Props = {
   onStateChange: (state: AgreementConsentState) => void;
@@ -53,8 +55,13 @@ export function AgreementConsentSection({ onStateChange }: Props) {
 
   if (isPending) {
     return (
-      <div className="w-full rounded-xl border border-gray-border bg-bubble-gray/40 px-4 py-3 text-left">
-        <Spinner aria-label="약관 불러오는 중" />
+      <div role="status" aria-label="약관 불러오는 중" className={FIELD_CLASS_NAME}>
+        <Skeleton className="h-7 w-40" />
+        <div className="h-px bg-border-subtle" />
+        <div className="flex flex-col gap-2.5">
+          <Skeleton className="h-6" />
+          <Skeleton className="h-6" />
+        </div>
       </div>
     );
   }
@@ -68,7 +75,7 @@ export function AgreementConsentSection({ onStateChange }: Props) {
           <button
             type="button"
             onClick={() => void refetch()}
-            className="text-label-l-regular mobile:text-label-m-regular text-primary underline-offset-2 hover:underline"
+            className="text-label-l-regular mobile:text-label-m-regular text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
           >
             다시 시도
           </button>
@@ -86,40 +93,39 @@ export function AgreementConsentSection({ onStateChange }: Props) {
   }
 
   return (
-    <div className="w-full rounded-xl border border-gray-border bg-bubble-gray/25 px-4 py-4 text-left">
-      <label className="flex cursor-pointer items-center gap-3">
-        <Checkbox checked={allAccepted} onCheckedChange={toggleAll} />
-        <span className="text-body-m-emphasis mobile:text-body-s-emphasis font-semibold leading-snug text-neutral-900">
-          필수 약관 전체 동의
-        </span>
+    <div className={FIELD_CLASS_NAME}>
+      <label className="flex cursor-pointer items-center gap-2">
+        <Checkbox size="sm" checked={allAccepted} onCheckedChange={toggleAll} />
+        <span className="text-body-l-emphasis text-text">필수 약관 전체 동의</span>
       </label>
-
-      <ul className="mt-3 space-y-1 border-t border-gray-border/80 pt-3">
+      <div className="h-px bg-border-subtle" />
+      <ul className="flex flex-col gap-2.5">
         {items.map((item) => {
           const id = `${item.type}:${item.version}`;
           return (
-            <li key={id} className="flex items-center gap-2 rounded-lg px-2 py-2 transition-colors hover:bg-white/80">
-              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+            <li key={id} className="flex flex-wrap items-center gap-2">
+              <label className="flex grow cursor-pointer items-center gap-2">
                 <Checkbox
                   size="sm"
                   checked={acceptedIds.has(id)}
                   onCheckedChange={(checked) => toggleItem(id, checked)}
                 />
-                <span className="inline-flex h-[18px] shrink-0 items-center rounded px-1 text-body-xs-emphasis font-semibold leading-none text-primary">
-                  필수
-                </span>
-                <span className="truncate text-body-m-regular mobile:text-body-s-regular text-neutral-800">
-                  {item.title}
+                <span className="flex gap-0.5 text-body-m-regular">
+                  <span className="break-keep text-text">{item.title}</span>
+                  <span aria-hidden className="text-status-negative">
+                    *
+                  </span>
+                  <span className="sr-only">(필수)</span>
                 </span>
               </label>
               <Link
                 href={agreementPathForType(item.type)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex shrink-0 items-center gap-0.5 text-label-m-regular mobile:text-label-s-regular font-medium text-dark-gray hover:text-neutral-900"
+                className="flex shrink-0 items-center text-body-s-regular text-text-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-primary"
               >
                 자세히 보기
-                <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+                <ChevronRightIcon size={20} className="text-icon-subtle" />
               </Link>
             </li>
           );
