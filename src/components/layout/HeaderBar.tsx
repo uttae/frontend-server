@@ -36,7 +36,6 @@ const mobileIcon = {
   edit: "/icons/mobile/edit.svg",
   members: "/icons/mobile/members.svg",
   feedback: "/icons/mobile/feedback.svg",
-  bug: "/icons/mobile/bug.svg",
 } as const;
 
 function MobileMenuIcon({ src }: { src: string }) {
@@ -183,14 +182,6 @@ const HeaderBar = ({
                   >
                     <MobileMenuIcon src={mobileIcon.feedback} />
                     피드백
-                  </DropdownMenuLinkItem>
-                  <DropdownMenuLinkItem
-                    href="https://docs.google.com/forms/d/e/1FAIpQLSfVohOtffMZkZwybOtNfZtMbDS-vl1u0QAfP9XM3w5hXDLEkA/viewform?usp=header"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <MobileMenuIcon src={mobileIcon.bug} />
-                    버그 제보
                   </DropdownMenuLinkItem>
                 </DropdownMenuContent>
               </DropdownMenu>

@@ -1,2 +1,2 @@
 export const SUPPORT_EMAIL = "contact@uttae.app";
-export const FEEDBACK_FORM_URL = "https://forms.gle/jYpDAJj6qKNMwbiWA";
+export const FEEDBACK_FORM_URL = "https://forms.gle/oeRxQWxF5JZ4zFsQ6";
