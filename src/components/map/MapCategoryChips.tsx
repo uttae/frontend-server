@@ -20,7 +20,7 @@ export function MapCategoryChips({ selectedCategoryId, onSelectCategory, classNa
           pressed={selectedCategoryId === cat.id}
           onPressedChange={(pressed) => onSelectCategory(pressed ? cat.id : null)}
         >
-          <cat.icon className="text-primary-strong" />
+          <cat.icon className="text-primary" />
           <span>{cat.label}</span>
         </MapChipToggle>
       ))}

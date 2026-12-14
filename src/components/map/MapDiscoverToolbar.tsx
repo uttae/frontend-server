@@ -64,7 +64,7 @@ export function MapDiscoverToolbar({
             {category ? (
               <div className="flex w-max flex-nowrap items-center gap-1.5">
                 <MapChipToggle pressed onPressedChange={resetCategory}>
-                  <category.icon className="text-primary-strong" />
+                  <category.icon className="text-primary" />
                   <span>{category.label}</span>
                 </MapChipToggle>
                 <MapFilter rating={rating} openNow={openNow} setRating={setRating} setOpenNow={setOpenNow} />
