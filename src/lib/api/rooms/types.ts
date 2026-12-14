@@ -118,11 +118,13 @@ export type BookmarkCategory = {
 export type BookmarkCategoryCreateRequest = {
   name: string;
   colorCode: string;
+  icon?: BookmarkFolderIconName;
 };
 
 export type BookmarkCategoryUpdateRequest = {
   name: string;
   colorCode: string;
+  icon?: BookmarkFolderIconName;
 };
 
 export type RoomBookmark = {

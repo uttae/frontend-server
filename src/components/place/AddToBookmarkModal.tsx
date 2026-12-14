@@ -20,6 +20,7 @@ import { messageForBookmarkCategorySaveError } from "@/lib/api/errors";
 import { AddBookmarkModal } from "@/app/(main)/bookmark/_components/AddBookmarkModal";
 import { BookmarkFolderIcon } from "@/app/(main)/bookmark/_components/BookmarkFolderIcon";
 import { pickUniqueUntitledBookmarkCategoryName } from "@/lib/bookmark-untitled-category-name";
+import { nextBookmarkFolderColor } from "@/lib/bookmarks/bookmark-folder-form";
 import { useBookmarkCategories, useCreateBookmarkCategory, useCreateRoomBookmarksInCategories } from "@/hooks/useRooms";
 import { AnalyticsEvents, trackAnalyticsEvent, type ItinerarySource } from "@/lib/analytics/track";
 import { cn } from "@/lib/utils";
@@ -110,13 +111,21 @@ export function AddToBookmarkModal({ googlePlaceId, placeCategory, source, onClo
     );
   };
 
-  const handleCreateFolderSave = ({ title, color }: { title: string; color: string }) => {
+  const handleCreateFolderSave = ({
+    title,
+    color,
+    icon,
+  }: {
+    title: string;
+    color: string;
+    icon: BookmarkFolderIconName;
+  }) => {
     if (!roomId || isCreatingCategory || isAddingBookmarks) return;
     const resolvedName = title.trim()
       ? title.trim()
       : pickUniqueUntitledBookmarkCategoryName((categories ?? []).map((c) => c.name));
     createCategory(
-      { roomId, name: resolvedName, colorCode: color },
+      { roomId, name: resolvedName, colorCode: color, icon },
       {
         onSuccess: (created) => {
           trackAnalyticsEvent(AnalyticsEvents.createBookmarkFolder, {
@@ -272,6 +281,7 @@ export function AddToBookmarkModal({ googlePlaceId, placeCategory, source, onClo
             initialFolder={null}
             busy={isCreatingCategory || isAddingBookmarks}
             untitledNameHint={pickUniqueUntitledBookmarkCategoryName((categories ?? []).map((c) => c.name))}
+            defaultColor={nextBookmarkFolderColor((categories ?? []).map((c) => c.colorCode))}
             onClose={() => setCreateFolderModalOpen(false)}
             onSave={handleCreateFolderSave}
           />

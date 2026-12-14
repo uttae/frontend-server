@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AnalyticsEvents, trackAnalyticsEvent } from "@/lib/analytics/track";
 import { pickUniqueUntitledBookmarkCategoryName } from "@/lib/bookmark-untitled-category-name";
+import { nextBookmarkFolderColor } from "@/lib/bookmarks/bookmark-folder-form";
 import {
   useAllRoomBookmarks,
   useBookmarkCategories,
@@ -63,7 +64,7 @@ export function BookmarkFoldersView() {
     setModalOpen(true);
   };
 
-  const handleSave = ({ title, color }: { title: string; color: string }) => {
+  const handleSave = ({ title, color, icon }: { title: string; color: string; icon: BookmarkFolderIconName }) => {
     if (!roomId) return;
     setFolderFormError(null);
     if (modalMode === "edit" && editingFolder) {
@@ -72,7 +73,7 @@ export function BookmarkFoldersView() {
       const peerTitles = folders.filter((f) => f.id !== editingFolder.id).map((f) => f.title);
       const resolvedName = title.trim() ? title.trim() : pickUniqueUntitledBookmarkCategoryName(peerTitles);
       updateCategory(
-        { roomId, categoryId, name: resolvedName, colorCode: color },
+        { roomId, categoryId, name: resolvedName, colorCode: color, icon },
         {
           onSuccess: () => {
             setModalOpen(false);
@@ -89,7 +90,7 @@ export function BookmarkFoldersView() {
       ? title.trim()
       : pickUniqueUntitledBookmarkCategoryName(folders.map((f) => f.title));
     createCategory(
-      { roomId, name: resolvedName, colorCode: color },
+      { roomId, name: resolvedName, colorCode: color, icon },
       {
         onSuccess: () => {
           trackAnalyticsEvent(AnalyticsEvents.createBookmarkFolder, {
@@ -208,6 +209,7 @@ export function BookmarkFoldersView() {
               ? folders.filter((f) => f.id !== editingFolder.id).map((f) => f.title)
               : folders.map((f) => f.title),
           )}
+          defaultColor={nextBookmarkFolderColor(folders.map((f) => f.color))}
           onClose={() => {
             setModalOpen(false);
             setEditingFolder(null);
