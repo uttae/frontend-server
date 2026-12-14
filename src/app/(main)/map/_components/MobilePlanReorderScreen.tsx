@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import { MapWithDetailPanel, type MapRouteView } from "@/components/map";
 import { Button } from "@/components/ui/button";
+import { DrawerTitle } from "@/components/ui/drawer";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useSelectedPlace } from "@/contexts/SelectedPlaceContext";
 import { useCurrentRoomId } from "@/hooks/use-room-id";
 import { usePlanReorder } from "@/hooks/usePlanReorder";
@@ -12,22 +14,27 @@ import { usePlanReorderLeaveGuard } from "@/hooks/usePlanReorderLeaveGuard";
 import { usePrefetchScheduleRoutes } from "@/hooks/usePrefetchScheduleRoutes";
 import { useRoomSchedules, useSchedulePlanPlaces } from "@/hooks/useRooms";
 import { buildMapEditHref } from "@/lib/mobile-view";
+import { formatMobileDayDate } from "@/lib/plan/mobilePlanFormat";
 import { scheduleIdsToRouteColors, sortedScheduleIdsForRouteColors } from "@/lib/plan/planRouteDayColors";
 import { sortRoomSchedules } from "@/lib/plan/scheduleMerge";
 import type { PlanPlace } from "@/lib/plan/types";
+import { cn } from "@/lib/utils";
 import type { MobilePlanDayFilter } from "@/stores/mobile-plan-day-filter-store";
 
 import { PlanDayChipRow } from "@/app/(main)/plan/_components/PlanDayChipRow";
+import { PlanLoadingSkeleton } from "@/app/(main)/plan/_components/PlanLoadingSkeleton";
 import {
   PlanReorderDiscardDialog,
   type PlanReorderDiscard,
 } from "@/app/(main)/plan/_components/PlanReorderDiscardDialog";
 
+import { MobilePlanReorderPlaceList } from "./MobilePlanReorderPlaceList";
 import { MobilePlanReorderSheet } from "./MobilePlanReorderSheet";
 
 const EMPTY_PLACES: PlanPlace[] = [];
 const FALLBACK_DAY_COLOR = "#f12d33";
 const ignoreMapClick = () => {};
+const DAY_CHIP_ROW_CLASS = "shrink-0 border-b border-border bg-fill-subtle p-4";
 
 type MapFocus = { scheduleId: number | null; itemId: number | null; camera: MapRouteView["camera"] };
 
@@ -123,23 +130,46 @@ export function MobilePlanReorderScreen({ scheduleId }: Readonly<{ scheduleId: n
     else reorder.start(next);
   };
 
+  let sheetTitle: ReactNode = null;
+  let sheetBody: ReactNode;
+  if (schedule) {
+    sheetTitle = <ReorderSheetTitle dayNumber={scheduleIds.indexOf(schedule.scheduleId) + 1} date={schedule.date} />;
+    sheetBody = (
+      <MobilePlanReorderPlaceList
+        roomId={rid}
+        scheduleId={schedule.scheduleId}
+        badgeColor={dayColor}
+        isSaving={reorder.isSaving}
+        onShowOnMap={showOnMap}
+      />
+    );
+  } else if (schedulesQuery.isError) {
+    sheetBody = (
+      <p className="px-5 py-4 text-center text-body-s-regular text-status-negative">
+        일정 목록을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.
+      </p>
+    );
+  } else {
+    sheetBody = <PlanLoadingSkeleton places className="px-5" />;
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PlanDayChipRow
-        className="shrink-0 border-b border-border bg-fill-subtle p-4"
-        scheduleIds={scheduleIds}
-        selected={editingScheduleId ?? "all"}
-        showAll={false}
-        onSelect={handleSelectDay}
-      />
+      {schedulesQuery.data || schedulesQuery.isError ? (
+        <PlanDayChipRow
+          className={DAY_CHIP_ROW_CLASS}
+          scheduleIds={scheduleIds}
+          selected={editingScheduleId ?? "all"}
+          showAll={false}
+          onSelect={handleSelectDay}
+        />
+      ) : (
+        <DayChipRowSkeleton />
+      )}
       <MapWithDetailPanel mobileInline routeView={routeView} />
-      {schedule ? (
+      {scheduleMissing ? null : (
         <MobilePlanReorderSheet
-          roomId={rid}
-          schedule={schedule}
-          dayNumber={scheduleIds.indexOf(schedule.scheduleId) + 1}
-          badgeColor={dayColor}
-          isSaving={reorder.isSaving}
+          title={sheetTitle}
           actions={
             <>
               <Button variant="text" disabled={reorder.isSaving} onClick={reorder.cancel} className="min-h-10 px-1.5">
@@ -147,6 +177,7 @@ export function MobilePlanReorderScreen({ scheduleId }: Readonly<{ scheduleId: n
               </Button>
               <Button
                 variant="text"
+                disabled={!schedule}
                 loading={reorder.isSaving}
                 loadingLabel="저장 중"
                 onClick={reorder.commit}
@@ -156,9 +187,10 @@ export function MobilePlanReorderScreen({ scheduleId }: Readonly<{ scheduleId: n
               </Button>
             </>
           }
-          onShowOnMap={showOnMap}
-        />
-      ) : null}
+        >
+          {sheetBody}
+        </MobilePlanReorderSheet>
+      )}
       {pendingDiscard ? (
         <PlanReorderDiscardDialog
           discard={pendingDiscard}
@@ -175,5 +207,25 @@ export function MobilePlanReorderScreen({ scheduleId }: Readonly<{ scheduleId: n
         />
       ) : null}
     </div>
+  );
+}
+
+function DayChipRowSkeleton() {
+  return (
+    <div className={cn(DAY_CHIP_ROW_CLASS, "flex gap-2.5")}>
+      {[0, 1, 2].map((chip) => (
+        <Skeleton key={chip} className="h-9 w-16 rounded-full" />
+      ))}
+    </div>
+  );
+}
+
+function ReorderSheetTitle({ dayNumber, date }: Readonly<{ dayNumber: number; date: string }>) {
+  const dateLabel = formatMobileDayDate(date);
+  return (
+    <>
+      <DrawerTitle className="shrink-0">{dayNumber}일차</DrawerTitle>
+      {dateLabel ? <span className="min-w-0 truncate text-label-l-emphasis text-text-subtle">{dateLabel}</span> : null}
+    </>
   );
 }
