@@ -13,6 +13,7 @@ import {
   type PredictionText,
 } from "@/lib/api/place-sessions";
 import type { SearchConfirmation } from "@/lib/places/search-session";
+import { useDesktopMapSearchStore } from "@/stores/desktop-map-search-store";
 import { useMapCenterStore } from "@/stores/map-center-store";
 import { cn } from "@/lib/utils";
 
@@ -83,6 +84,16 @@ export function MapPlaceSearchInput({
   const fieldRef = inputRef ?? ownRef;
   const containerRef = useRef<HTMLDivElement>(null);
   const currentScope = useRef(scopeKey);
+  const setFocusInput = useDesktopMapSearchStore((s) => s.setFocusInput);
+
+  useEffect(() => {
+    if (!collapsible) return;
+    setFocusInput(() => {
+      flushSync(() => setExpanded(true));
+      fieldRef.current?.focus();
+    });
+    return () => setFocusInput(null);
+  }, [collapsible, fieldRef, setFocusInput]);
 
   useEffect(() => {
     if (!collapsible || mobile || !expanded || value.trim()) return;

@@ -39,7 +39,7 @@ export function MainContentScrollArea({ children, fill = false }: Readonly<{ chi
         className={cn(
           "min-w-0",
           (fill || searchPage) && "flex min-h-0 flex-1 flex-col",
-          !fill && !searchPage && MAIN_PAGE_INLINE_PADDING_CLASS,
+          !fill && !searchPage && cn("flex min-h-full flex-col", MAIN_PAGE_INLINE_PADDING_CLASS),
           ledgerPage && "pb-8 mobile:p-5",
         )}
       >
