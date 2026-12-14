@@ -13,14 +13,14 @@ type MapCategoryChipsProps = {
 
 export function MapCategoryChips({ selectedCategoryId, onSelectCategory, className }: Readonly<MapCategoryChipsProps>) {
   return (
-    <div className={cn("pointer-events-auto flex min-w-0 max-w-full flex-nowrap gap-1.5", className)}>
+    <div className={cn("pointer-events-auto flex min-w-0 max-w-full flex-nowrap gap-1", className)}>
       {MAP_PLACE_CATEGORIES.map((cat) => (
         <MapChipToggle
           key={cat.id}
           pressed={selectedCategoryId === cat.id}
           onPressedChange={(pressed) => onSelectCategory(pressed ? cat.id : null)}
         >
-          <cat.icon className="text-primary" />
+          <cat.icon className="text-primary-strong" />
           <span>{cat.label}</span>
         </MapChipToggle>
       ))}

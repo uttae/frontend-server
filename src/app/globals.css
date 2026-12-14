@@ -36,10 +36,6 @@
   box-shadow: none;
 }
 
-[data-map-controls-inset] .gm-bundled-control {
-  margin-right: 24px !important;
-}
-
 @layer base {
   html {
     @apply font-sans;
