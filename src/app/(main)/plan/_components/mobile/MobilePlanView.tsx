@@ -40,7 +40,7 @@ export function MobilePlanView({
 
   let scheduleContent: ReactNode;
   if (isLoading) {
-    scheduleContent = <PlanLoadingSkeleton />;
+    scheduleContent = <PlanLoadingSkeleton className="px-5" />;
   } else if (isError) {
     scheduleContent = (
       <p className="px-4 py-6 text-center text-body-s-regular text-status-negative">

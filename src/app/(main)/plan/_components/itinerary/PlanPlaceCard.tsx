@@ -175,8 +175,7 @@ export function PlanPlaceCard({
       }}
       aria-expanded={memoOpen}
       aria-label={hasMemo ? "메모 수정" : "메모 추가"}
-      data-filled={hasMemo ? "" : undefined}
-      className={cn("group", PLAN_PLACE_CARD_TW.actionButton, PLAN_PLACE_CARD_TW.actionButtonTrailing)}
+      className={cn(PLAN_PLACE_CARD_TW.actionButton, PLAN_PLACE_CARD_TW.actionButtonTrailing)}
     >
       <MemoAddIcon size={16} className={PLAN_PLACE_CARD_TW.memoActionIcon} />
       <span>메모</span>

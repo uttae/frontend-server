@@ -57,7 +57,7 @@ export function MobilePlanPlaceCard({
       <article
         className={cn(
           "relative min-w-0 flex-1 rounded-md border px-4 text-left transition-colors duration-500",
-          highlighted ? "border-primary bg-[var(--blue-50)]" : "border-border bg-fill-subtle",
+          highlighted ? "border-primary bg-[var(--blue-50)]" : "border-transparent bg-fill-elevate",
           articleClassName,
         )}
       >

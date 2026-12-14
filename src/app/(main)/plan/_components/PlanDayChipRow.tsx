@@ -27,8 +27,9 @@ export function PlanDayChipRow({ scheduleIds, selected, showAll, onSelect, class
         {chips.map(({ key, label }) => (
           <Chip
             key={key}
-            variant="outline"
+            variant="solid"
             size="md"
+            className="bg-fill-subtle text-text-subtle text-label-m-regular aria-pressed:text-label-m-emphasis mobile:border mobile:border-border mobile:aria-pressed:border-transparent"
             render={<button type="button" onClick={() => onSelect(key)} aria-pressed={selected === key} />}
           >
             {label}

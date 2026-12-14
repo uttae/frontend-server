@@ -34,7 +34,7 @@ export function MobilePlanDaySection({
 }: MobilePlanDaySectionProps) {
   return (
     <section aria-label={`${dayLabel} ${dateLabel}`} className="flex flex-col px-5 pb-5">
-      <div className="flex items-center gap-2 py-3">
+      <div className="flex items-center gap-2 py-2.5">
         <h2 className="text-title-l text-text">{dayLabel}</h2>
         {dateLabel ? <span className="text-label-l-emphasis text-text-subtle">{dateLabel}</span> : null}
         <PlanDayMenu
