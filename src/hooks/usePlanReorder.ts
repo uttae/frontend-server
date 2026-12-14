@@ -33,18 +33,17 @@ export function usePlanReorder({
   const { data: serverPlaces } = useSchedulePlanPlaces(roomId, editingScheduleId);
   const { mutate: saveOrder, isPending: isSaving } = useSaveScheduleItemOrder();
 
-  const editingDraft = draft?.scheduleId === editingScheduleId ? draft : undefined;
-  const hasChanges = editingDraft !== undefined && !sameOrder(editingDraft.itemIds, itemIdsOf(serverPlaces));
+  const editingItemIds = draft?.scheduleId === editingScheduleId ? draft.itemIds : null;
+  const hasChanges = editingItemIds !== null && !sameOrder(editingItemIds, itemIdsOf(serverPlaces));
 
   useEffect(() => () => clearDraft(roomId), [clearDraft, roomId]);
 
   const snapshot = useCallback(
     (scheduleId: number) => {
       const places = queryClient.getQueryData<PlanPlace[]>(scheduleItemsQueryKey(roomId, scheduleId));
-      if (places) setDraft(roomId, { scheduleId, itemIds: itemIdsOf(places) });
-      else clearDraft(roomId);
+      setDraft(roomId, { scheduleId, itemIds: places ? itemIdsOf(places) : null });
     },
-    [clearDraft, queryClient, roomId, setDraft],
+    [queryClient, roomId, setDraft],
   );
 
   const start = useCallback(
@@ -62,12 +61,12 @@ export function usePlanReorder({
 
   const commit = () => {
     if (editingScheduleId === null || isSaving) return;
-    if (!editingDraft || !hasChanges) {
+    if (editingItemIds === null || !hasChanges) {
       cancel();
       return;
     }
     saveOrder(
-      { roomId, scheduleId: editingScheduleId, itemIds: editingDraft.itemIds },
+      { roomId, scheduleId: editingScheduleId, itemIds: editingItemIds },
       {
         onSuccess: () => {
           clearDraft(roomId);

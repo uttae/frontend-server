@@ -2,7 +2,7 @@ import { create } from "zustand";
 
 import type { PlanPlace } from "@/lib/plan/types";
 
-export type PlanReorderDraft = { scheduleId: number; itemIds: number[] };
+export type PlanReorderDraft = { scheduleId: number; itemIds: number[] | null };
 
 type PlanReorderDraftState = {
   draftByRoomId: Record<string, PlanReorderDraft>;
@@ -27,7 +27,7 @@ export function placesInDraftOrder(
   draft: PlanReorderDraft | undefined,
   scheduleId: number,
 ): PlanPlace[] {
-  if (draft?.scheduleId !== scheduleId) return places;
+  if (draft?.scheduleId !== scheduleId || draft.itemIds === null) return places;
   const byItemId = new Map(places.map((place) => [place.itemId, place]));
   return draft.itemIds.flatMap((itemId) => {
     const place = byItemId.get(itemId);

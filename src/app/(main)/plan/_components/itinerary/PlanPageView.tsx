@@ -75,7 +75,14 @@ export function PlanPageView() {
   const [editingScheduleIdState, setEditingScheduleId] = useState<number | null>(null);
   const editingScheduleId =
     editingScheduleIdState !== null && scheduleIds.includes(editingScheduleIdState) ? editingScheduleIdState : null;
-  const reorder = usePlanReorder({ roomId, editingScheduleId, onEditingScheduleChange: setEditingScheduleId });
+  const handleEditingScheduleChange = useCallback(
+    (scheduleId: number | null) => {
+      clearPlanFocus();
+      setEditingScheduleId(scheduleId);
+    },
+    [clearPlanFocus],
+  );
+  const reorder = usePlanReorder({ roomId, editingScheduleId, onEditingScheduleChange: handleEditingScheduleChange });
   const { cancel: cancelReorder, isSaving: isSavingOrder, hasChanges: hasOrderChanges } = reorder;
   const [pendingDiscard, setPendingDiscard] = useState<PlanReorderDiscard | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -125,6 +132,7 @@ export function PlanPageView() {
 
   const handleSelectDay = (next: MobilePlanDayFilter) => {
     if (editingScheduleId === null) {
+      if (next !== dayFilter) clearPlanFocus();
       setDayFilter(next);
       return;
     }

@@ -18,6 +18,7 @@ import {
 import { useMobileView } from "@/contexts/MobileViewContext";
 import { useSelectedPlace } from "@/contexts/SelectedPlaceContext";
 import {
+  fitMapToLocations,
   MAP_MAX_ZOOM,
   MAP_MIN_ZOOM,
   MAP_PAN_RESTRICTION,
@@ -269,13 +270,7 @@ function MapSearchResultPins() {
     )
       return;
     fittedItemsRef.current = items;
-    if (items.length === 1) {
-      moveMapTo(map, items[0].location, { zoom: 16 });
-    } else {
-      const bounds = new google.maps.LatLngBounds();
-      items.forEach((item) => bounds.extend(item.location));
-      map.fitBounds(bounds, 80);
-    }
+    fitMapToLocations(map, items.map((item) => item.location));
     return settleSearchSnapshotAfterMove(map);
   }, [map, isMobileDevice, pinsFocus, kind, status, items]);
 
