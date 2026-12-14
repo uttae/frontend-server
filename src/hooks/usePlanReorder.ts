@@ -1,12 +1,12 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
 import { toast } from "sonner";
 
-import { useSaveScheduleItemOrder, useSchedulePlanPlaces } from "@/hooks/useRooms";
+import { useRoomMembers, useSaveScheduleItemOrder, useSchedulePlanPlaces } from "@/hooks/useRooms";
+import { mergeDraftOrder } from "@/lib/plan/reorderDraftOrder";
 import type { PlanPlace } from "@/lib/plan/types";
-import { scheduleItemsQueryKey } from "@/lib/query-keys";
+import { watchScheduleReorder } from "@/lib/stomp/schedule-reorder-watch";
 import { usePlanReorderDraftStore } from "@/stores/plan-reorder-draft-store";
 
 function itemIdsOf(places: PlanPlace[] | undefined): number[] {
@@ -26,32 +26,33 @@ export function usePlanReorder({
   editingScheduleId: number | null;
   onEditingScheduleChange: (scheduleId: number | null) => void;
 }) {
-  const queryClient = useQueryClient();
   const draft = usePlanReorderDraftStore((s) => s.draftByRoomId[roomId]);
   const setDraft = usePlanReorderDraftStore((s) => s.setDraft);
   const clearDraft = usePlanReorderDraftStore((s) => s.clearDraft);
   const { data: serverPlaces } = useSchedulePlanPlaces(roomId, editingScheduleId);
   const { mutate: saveOrder, isPending: isSaving } = useSaveScheduleItemOrder();
 
-  const editingItemIds = draft?.scheduleId === editingScheduleId ? draft.itemIds : null;
-  const hasChanges = editingItemIds !== null && !sameOrder(editingItemIds, itemIdsOf(serverPlaces));
+  const serverItemIds = itemIdsOf(serverPlaces);
+  const editingItemIds =
+    draft?.scheduleId === editingScheduleId && draft.itemIds !== null
+      ? mergeDraftOrder(draft.itemIds, serverItemIds)
+      : null;
+  const hasChanges = editingItemIds !== null && !sameOrder(editingItemIds, serverItemIds);
 
   useEffect(() => () => clearDraft(roomId), [clearDraft, roomId]);
 
-  const snapshot = useCallback(
-    (scheduleId: number) => {
-      const places = queryClient.getQueryData<PlanPlace[]>(scheduleItemsQueryKey(roomId, scheduleId));
-      setDraft(roomId, { scheduleId, itemIds: places ? itemIdsOf(places) : null });
-    },
-    [queryClient, roomId, setDraft],
-  );
+  useRoomMembers(editingScheduleId === null ? null : roomId);
+  useEffect(() => {
+    if (editingScheduleId === null) return;
+    return watchScheduleReorder(roomId, editingScheduleId);
+  }, [editingScheduleId, roomId]);
 
   const start = useCallback(
     (scheduleId: number) => {
-      snapshot(scheduleId);
+      setDraft(roomId, { scheduleId, itemIds: null });
       onEditingScheduleChange(scheduleId);
     },
-    [onEditingScheduleChange, snapshot],
+    [onEditingScheduleChange, roomId, setDraft],
   );
 
   const cancel = useCallback(() => {

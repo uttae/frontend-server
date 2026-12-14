@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { useDeleteRoomSchedule, useRoomSchedules } from "@/hooks/useRooms";
 import { usePlanMapFocusStore } from "@/stores/plan-map-focus-store";
+import { usePlanReorderDraftStore } from "@/stores/plan-reorder-draft-store";
 import { useSessionStore } from "@/stores/session-store";
 import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
 
@@ -71,17 +72,9 @@ export function PlanPageView() {
 
   const [dayFilter, setDayFilter] = usePlanDayFilter(roomId, scheduleIds);
 
-  const [editingScheduleIdState, setEditingScheduleId] = useState<number | null>(null);
-  const editingScheduleId =
-    editingScheduleIdState !== null && scheduleIds.includes(editingScheduleIdState) ? editingScheduleIdState : null;
-  const handleEditingScheduleChange = useCallback(
-    (scheduleId: number | null) => {
-      clearPlanFocus();
-      setEditingScheduleId(scheduleId);
-    },
-    [clearPlanFocus],
-  );
-  const reorder = usePlanReorder({ roomId, editingScheduleId, onEditingScheduleChange: handleEditingScheduleChange });
+  const draftScheduleId = usePlanReorderDraftStore((s) => s.draftByRoomId[roomId]?.scheduleId ?? null);
+  const editingScheduleId = draftScheduleId !== null && scheduleIds.includes(draftScheduleId) ? draftScheduleId : null;
+  const reorder = usePlanReorder({ roomId, editingScheduleId, onEditingScheduleChange: clearPlanFocus });
   const { cancel: cancelReorder, isSaving: isSavingOrder, hasChanges: hasOrderChanges } = reorder;
   const [pendingDiscard, setPendingDiscard] = useState<PlanReorderDiscard | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);

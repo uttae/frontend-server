@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import { mergeDraftOrder } from "@/lib/plan/reorderDraftOrder";
 import type { PlanPlace } from "@/lib/plan/types";
 
 export type PlanReorderDraft = { scheduleId: number; itemIds: number[] | null };
@@ -29,7 +30,8 @@ export function placesInDraftOrder(
 ): PlanPlace[] {
   if (draft?.scheduleId !== scheduleId || draft.itemIds === null) return places;
   const byItemId = new Map(places.map((place) => [place.itemId, place]));
-  return draft.itemIds.flatMap((itemId) => {
+  const serverItemIds = places.flatMap((place) => (typeof place.itemId === "number" ? [place.itemId] : []));
+  return mergeDraftOrder(draft.itemIds, serverItemIds).flatMap((itemId) => {
     const place = byItemId.get(itemId);
     return place ? [place] : [];
   });
