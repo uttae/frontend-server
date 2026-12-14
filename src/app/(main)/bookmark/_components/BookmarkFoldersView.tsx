@@ -223,8 +223,8 @@ export function BookmarkFoldersView() {
       {folderToDelete ? (
         <ConfirmDialog
           destructive
-          title={`「${folderToDelete.title}」 북마크 목록을 삭제할까요?`}
-          description="소속 북마크 항목도 함께 삭제됩니다."
+          title={`‘${folderToDelete.title}’ 폴더를 삭제할까요?`}
+          description="삭제한 폴더는 복구할 수 없어요."
           confirmLabel="삭제"
           isPending={isDeleting}
           onConfirm={handleConfirmDelete}
