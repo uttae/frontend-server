@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { RoomScheduleItem } from "@/lib/api/rooms/schedule-items";
 import { PLAN_PLACE_PREVIEW_ERROR_TITLE } from "@/lib/plan/schedule-bulk-hydration";
@@ -10,28 +10,19 @@ import type { PlanPlace } from "@/lib/plan/types";
 import { roomSchedulesQueryKey, scheduleItemsQueryKey } from "@/lib/query-keys";
 import { placePreviewQueryKey } from "@/lib/places/place-queries";
 import { hydrateRoomSchedulesFromServer } from "@/lib/rooms";
-import type { RoomScheduleWithItems, RoomSchedule } from "@/lib/api/rooms/schedules";
+import type { RoomScheduleWithItems } from "@/lib/api/rooms/schedules";
 import { dispatchRoomScheduleEvent } from "@/lib/stomp/schedules-dispatch";
 import { hookHarness } from "@/test/hook-harness";
 
-import {
-  useDeleteScheduleItem,
-  useMoveRoomSchedule,
-  useMoveScheduleItemToSchedule,
-  useReorderScheduleItem,
-  useScheduleItemMoveSavingDays,
-  useUpdateScheduleItemTravelMode,
-} from "./useRooms";
+import { useDeleteScheduleItem, useSaveScheduleItemOrder, useUpdateScheduleItemTravelMode } from "./useRooms";
 
 const api = vi.hoisted(() => ({
   deleteScheduleItem: vi.fn(),
+  saveScheduleItemOrder: vi.fn(),
   updateScheduleItemTravelMode: vi.fn(),
   getScheduleItems: vi.fn(),
   getRoomSchedules: vi.fn(),
   requestPlacePreview: vi.fn(),
-  reorderScheduleItem: vi.fn(),
-  moveScheduleItemToSchedule: vi.fn(),
-  moveRoomSchedule: vi.fn(),
 }));
 vi.mock("@/lib/api/places", async (original) => ({
   ...(await original<object>()),
@@ -43,19 +34,21 @@ vi.mock("@/lib/client-env", () => ({
 vi.mock("@/lib/api/rooms/schedule-items", async (original) => ({
   ...(await original<object>()),
   deleteScheduleItem: api.deleteScheduleItem,
+  saveScheduleItemOrder: api.saveScheduleItemOrder,
   updateScheduleItemTravelMode: api.updateScheduleItemTravelMode,
   getScheduleItems: api.getScheduleItems,
-  reorderScheduleItem: api.reorderScheduleItem,
-  moveScheduleItemToSchedule: api.moveScheduleItemToSchedule,
 }));
 vi.mock("@/lib/api/rooms/schedules", async (original) => ({
   ...(await original<object>()),
-  moveRoomSchedule: api.moveRoomSchedule,
   getRoomSchedules: api.getRoomSchedules,
 }));
 vi.mock("@/lib/api/rooms", async (original) => ({
   ...(await original<object>()),
   getRoomDetail: vi.fn().mockRejectedValue(new Error("room detail unavailable")),
+}));
+vi.mock("@/lib/analytics/track", async (original) => ({
+  ...(await original<object>()),
+  trackAnalyticsEvent: vi.fn(),
 }));
 vi.mock("@/contexts/StompContext", () => ({
   useStompContext: () => ({ connected: true }),
@@ -79,19 +72,6 @@ const items = (...itemIds: number[]): RoomScheduleItem[] =>
     travelMode: "DRIVING",
     createdAt: "",
   }));
-
-function seedThreeScheduleDays(client: QueryClient) {
-  const key = roomSchedulesQueryKey("room-1");
-  const day = (scheduleId: number, dayNumber: number): RoomSchedule => ({
-    scheduleId,
-    roomId: "room-1",
-    dayNumber,
-    date: `2026-10-0${dayNumber}`,
-    createdAt: "",
-  });
-  client.setQueryData(key, [day(10, 1), day(20, 2), day(30, 3)]);
-  return key;
-}
 
 it("refetches the day after the user's own delete so an older in-flight refetch cannot bring the place back", async () => {
   const client = new QueryClient({
@@ -130,8 +110,6 @@ it("refetches the day after the user's own delete so an older in-flight refetch 
     client.clear();
   }
 });
-
-const ids = (places: PlanPlace[] | undefined) => places?.map((p) => p.itemId);
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -378,304 +356,73 @@ it.each([
   },
 );
 
-it("shows the new order before the reorder response and puts the previous list back when saving fails", async () => {
-  const client = newClient();
-  const key = scheduleItemsQueryKey("room-1", 10);
-  client.setQueryData(key, [place(100), place(101), place(102)]);
-  const reorder = deferred<RoomScheduleItem[]>();
-  api.reorderScheduleItem.mockReturnValueOnce(reorder.promise);
-  const hook = hookHarness(
-    () => ({ reorder: useReorderScheduleItem(), savingDays: useScheduleItemMoveSavingDays("room-1") }),
-    (child) => <QueryClientProvider client={client}>{child}</QueryClientProvider>,
-  );
-  try {
-    await hook.render(undefined);
-    let saving!: Promise<unknown>;
-    await act(async () => {
-      saving = hook.current.reorder
-        .mutateAsync({ roomId: "room-1", scheduleId: 10, itemId: 102, body: { newOrderIndex: 0 } })
-        .catch((error: unknown) => error);
-    });
-    await hook.flush();
-    expect(ids(client.getQueryData<PlanPlace[]>(key))).toEqual([102, 100, 101]);
-    expect(hook.current.savingDays).toEqual([10]);
-
-    reorder.reject(new Error("저장 실패"));
-    await act(async () => {
-      await saving;
-    });
-    expect(ids(client.getQueryData<PlanPlace[]>(key))).toEqual([100, 101, 102]);
-    expect(client.getQueryState(key)?.isInvalidated).toBe(true);
-    await hook.flush();
-    expect(hook.current.savingDays).toEqual([]);
-  } finally {
-    await hook.unmount();
-    client.clear();
+describe("useSaveScheduleItemOrder", () => {
+  function renderSave(client: QueryClient) {
+    return hookHarness(
+      () => useSaveScheduleItemOrder(),
+      (child) => <QueryClientProvider client={client}>{child}</QueryClientProvider>,
+    );
   }
-});
 
-it("cancels an in-flight day refetch so its older list cannot overwrite the optimistic order", async () => {
-  const client = newClient();
-  const key = scheduleItemsQueryKey("room-1", 10);
-  client.setQueryData(key, [place(100), place(101)]);
-  const unwatch = new QueryObserver(client, schedulePlanPlacesQueryOptions(client, "room-1", 10)).subscribe(() => {});
-  const olderFetch = deferred<RoomScheduleItem[]>();
-  api.getScheduleItems.mockReturnValueOnce(olderFetch.promise).mockResolvedValue(items(101, 100));
-  api.reorderScheduleItem.mockResolvedValueOnce(items(101, 100));
-  const hook = hookHarness(
-    () => useReorderScheduleItem(),
-    (child) => <QueryClientProvider client={client}>{child}</QueryClientProvider>,
-  );
-  try {
-    await hook.render(undefined);
-    void client.invalidateQueries({ queryKey: key, exact: true });
-    await act(async () => {
-      await hook.current.mutateAsync({ roomId: "room-1", scheduleId: 10, itemId: 101, body: { newOrderIndex: 0 } });
-    });
-    olderFetch.resolve(items(100, 101));
-    await hook.flush();
-    expect(ids(client.getQueryData<PlanPlace[]>(key))).toEqual([101, 100]);
-  } finally {
-    unwatch();
-    await hook.unmount();
-    client.clear();
-  }
-});
-
-it("moves the place out of the source day and into the target day before the response, and restores both when saving fails", async () => {
-  const client = newClient();
-  const sourceKey = scheduleItemsQueryKey("room-1", 10);
-  const targetKey = scheduleItemsQueryKey("room-1", 20);
-  client.setQueryData(sourceKey, [place(100), place(101)]);
-  client.setQueryData(targetKey, [place(200)]);
-  const move = deferred<unknown>();
-  api.moveScheduleItemToSchedule.mockReturnValueOnce(move.promise);
-  const hook = hookHarness(
-    () => ({ move: useMoveScheduleItemToSchedule(), savingDays: useScheduleItemMoveSavingDays("room-1") }),
-    (child) => <QueryClientProvider client={client}>{child}</QueryClientProvider>,
-  );
-  try {
-    await hook.render(undefined);
-    let saving!: Promise<unknown>;
-    await act(async () => {
-      saving = hook.current.move
-        .mutateAsync({ roomId: "room-1", sourceScheduleId: 10, itemId: 101, targetScheduleId: 20, targetOrderIndex: 0 })
-        .catch((error: unknown) => error);
-    });
-    await hook.flush();
-    expect(ids(client.getQueryData<PlanPlace[]>(sourceKey))).toEqual([100]);
-    expect(ids(client.getQueryData<PlanPlace[]>(targetKey))).toEqual([101, 200]);
-    expect(hook.current.savingDays.sort()).toEqual([10, 20]);
-
-    move.reject(new Error("저장 실패"));
-    await act(async () => {
-      await saving;
-    });
-    expect(ids(client.getQueryData<PlanPlace[]>(sourceKey))).toEqual([100, 101]);
-    expect(ids(client.getQueryData<PlanPlace[]>(targetKey))).toEqual([200]);
-    expect(client.getQueryState(sourceKey)?.isInvalidated).toBe(true);
-    expect(client.getQueryState(targetKey)?.isInvalidated).toBe(true);
-  } finally {
-    await hook.unmount();
-    client.clear();
-  }
-});
-
-it("keeps a saved cross-day move as saved even when the follow-up day refetch fails", async () => {
-  const client = newClient();
-  const sourceKey = scheduleItemsQueryKey("room-1", 10);
-  const targetKey = scheduleItemsQueryKey("room-1", 20);
-  client.setQueryData(sourceKey, [place(100), place(101)]);
-  client.setQueryData(targetKey, [place(200)]);
-  const unwatch = [10, 20].map((scheduleId) =>
-    new QueryObserver(client, schedulePlanPlacesQueryOptions(client, "room-1", scheduleId)).subscribe(() => {}),
-  );
-  api.moveScheduleItemToSchedule.mockResolvedValueOnce({});
-  api.getScheduleItems.mockRejectedValue(new Error("조회 실패"));
-  const hook = hookHarness(
-    () => useMoveScheduleItemToSchedule(),
-    (child) => <QueryClientProvider client={client}>{child}</QueryClientProvider>,
-  );
-  try {
-    await hook.render(undefined);
-    await act(async () => {
-      await hook.current.mutateAsync({
-        roomId: "room-1",
-        sourceScheduleId: 10,
-        itemId: 101,
-        targetScheduleId: 20,
-        targetOrderIndex: 1,
+  it("writes the saved order into the day cache without refetching", async () => {
+    const client = newClient();
+    const key = scheduleItemsQueryKey("room-1", 10);
+    client.setQueryData(key, [place(100), place(101), place(102)]);
+    api.saveScheduleItemOrder.mockResolvedValueOnce(items(102, 100, 101));
+    api.getScheduleItems.mockReset();
+    const hook = renderSave(client);
+    try {
+      await hook.render(undefined);
+      await act(async () => {
+        await hook.current.mutateAsync({ roomId: "room-1", scheduleId: 10, itemIds: [102, 100, 101] });
       });
-    });
-    expect(ids(client.getQueryData<PlanPlace[]>(sourceKey))).toEqual([100]);
-    expect(ids(client.getQueryData<PlanPlace[]>(targetKey))).toEqual([200, 101]);
-  } finally {
-    unwatch.forEach((stop) => stop());
-    await hook.unmount();
-    client.clear();
-  }
-});
+      expect(api.saveScheduleItemOrder).toHaveBeenCalledExactlyOnceWith("room-1", 10, { itemIds: [102, 100, 101] });
+      expect(client.getQueryData<PlanPlace[]>(key)?.map((p) => p.itemId)).toEqual([102, 100, 101]);
+      expect(api.getScheduleItems).not.toHaveBeenCalled();
+    } finally {
+      await hook.unmount();
+      client.clear();
+    }
+  });
 
-it("moves the day and renumbers day numbers and dates before the response, and restores them when saving fails", async () => {
-  const client = newClient();
-  const key = seedThreeScheduleDays(client);
-  const move = deferred<unknown>();
-  api.moveRoomSchedule.mockReturnValueOnce(move.promise);
-  const hook = hookHarness(
-    () => useMoveRoomSchedule(),
-    (child) => <QueryClientProvider client={client}>{child}</QueryClientProvider>,
-  );
-  const shown = () => client.getQueryData<RoomSchedule[]>(key)?.map((s) => [s.scheduleId, s.dayNumber, s.date]);
-  try {
-    await hook.render(undefined);
-    let saving!: Promise<unknown>;
-    await act(async () => {
-      saving = hook.current
-        .mutateAsync({ roomId: "room-1", scheduleId: 30, targetDayNumber: 1 })
-        .catch((error: unknown) => error);
-    });
-    await hook.flush();
-    expect(shown()).toEqual([
-      [30, 1, "2026-10-01"],
-      [10, 2, "2026-10-02"],
-      [20, 3, "2026-10-03"],
-    ]);
-
-    move.reject(new Error("저장 실패"));
-    await act(async () => {
-      await saving;
-    });
-    expect(shown()).toEqual([
-      [10, 1, "2026-10-01"],
-      [20, 2, "2026-10-02"],
-      [30, 3, "2026-10-03"],
-    ]);
-    expect(client.getQueryState(key)?.isInvalidated).toBe(true);
-  } finally {
-    await hook.unmount();
-    client.clear();
-  }
-});
-
-it("draws only the latest order when two reorders on the same day overlap, and refetches the day once after the last save", async () => {
-  const client = newClient();
-  const key = scheduleItemsQueryKey("room-1", 10);
-  client.setQueryData(key, [place(100), place(101), place(102)]);
-  const unwatch = new QueryObserver(client, schedulePlanPlacesQueryOptions(client, "room-1", 10)).subscribe(() => {});
-  const first = deferred<RoomScheduleItem[]>();
-  const second = deferred<RoomScheduleItem[]>();
-  api.reorderScheduleItem.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-  api.getScheduleItems.mockReset().mockResolvedValue(items(102, 100, 101));
-  const hook = hookHarness(
-    () => useReorderScheduleItem(),
-    (child) => <QueryClientProvider client={client}>{child}</QueryClientProvider>,
-  );
-  try {
-    await hook.render(undefined);
-    let firstSaving!: Promise<unknown>;
-    let secondSaving!: Promise<unknown>;
-    await act(async () => {
-      firstSaving = hook.current.mutateAsync({
-        roomId: "room-1",
-        scheduleId: 10,
-        itemId: 100,
-        body: { newOrderIndex: 2 },
+  it("refetches the day when the merged response does not match the cached places", async () => {
+    const client = newClient();
+    const key = scheduleItemsQueryKey("room-1", 10);
+    client.setQueryData(key, [place(100), place(101)]);
+    const unwatch = new QueryObserver(client, schedulePlanPlacesQueryOptions(client, "room-1", 10)).subscribe(() => {});
+    api.saveScheduleItemOrder.mockResolvedValueOnce(items(101, 100, 103));
+    api.getScheduleItems.mockReset().mockResolvedValue(items(101, 100, 103));
+    const hook = renderSave(client);
+    try {
+      await hook.render(undefined);
+      await act(async () => {
+        await hook.current.mutateAsync({ roomId: "room-1", scheduleId: 10, itemIds: [101, 100] });
       });
-    });
-    await hook.flush();
-    await act(async () => {
-      secondSaving = hook.current.mutateAsync({
-        roomId: "room-1",
-        scheduleId: 10,
-        itemId: 101,
-        body: { newOrderIndex: 2 },
+      expect(api.getScheduleItems).toHaveBeenCalledTimes(1);
+    } finally {
+      unwatch();
+      await hook.unmount();
+      client.clear();
+    }
+  });
+
+  it("keeps the day cache and does not refetch when the save fails", async () => {
+    const client = newClient();
+    const key = scheduleItemsQueryKey("room-1", 10);
+    client.setQueryData(key, [place(100), place(101)]);
+    api.getScheduleItems.mockReset();
+    api.saveScheduleItemOrder.mockRejectedValueOnce(new Error("일정 순서 저장 실패: 409"));
+    const hook = renderSave(client);
+    try {
+      await hook.render(undefined);
+      await act(async () => {
+        await hook.current.mutateAsync({ roomId: "room-1", scheduleId: 10, itemIds: [101, 100] }).catch(() => {});
       });
-    });
-    await hook.flush();
-    expect(ids(client.getQueryData<PlanPlace[]>(key))).toEqual([102, 100, 101]);
-
-    await act(async () => {
-      first.resolve(items(101, 102, 100));
-      await firstSaving;
-    });
-    await hook.flush();
-    expect(ids(client.getQueryData<PlanPlace[]>(key))).toEqual([102, 100, 101]);
-    expect(api.getScheduleItems).not.toHaveBeenCalled();
-
-    await act(async () => {
-      second.resolve(items(102, 100, 101));
-      await secondSaving;
-    });
-    await hook.flush();
-    expect(api.getScheduleItems).toHaveBeenCalledTimes(1);
-    expect(ids(client.getQueryData<PlanPlace[]>(key))).toEqual([102, 100, 101]);
-  } finally {
-    unwatch();
-    await hook.unmount();
-    client.clear();
-  }
-});
-
-it("refetches the room schedules once, after the last of two overlapping day moves", async () => {
-  const client = newClient();
-  const key = seedThreeScheduleDays(client);
-  const first = deferred<unknown>();
-  const second = deferred<unknown>();
-  api.moveRoomSchedule.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-  const hook = hookHarness(
-    () => useMoveRoomSchedule(),
-    (child) => <QueryClientProvider client={client}>{child}</QueryClientProvider>,
-  );
-  try {
-    await hook.render(undefined);
-    let firstSaving!: Promise<unknown>;
-    let secondSaving!: Promise<unknown>;
-    await act(async () => {
-      firstSaving = hook.current.mutateAsync({ roomId: "room-1", scheduleId: 30, targetDayNumber: 1 });
-      secondSaving = hook.current.mutateAsync({ roomId: "room-1", scheduleId: 10, targetDayNumber: 3 });
-    });
-    await hook.flush();
-
-    await act(async () => {
-      first.resolve({});
-      await firstSaving;
-    });
-    expect(client.getQueryState(key)?.isInvalidated).toBe(false);
-
-    await act(async () => {
-      second.resolve({});
-      await secondSaving;
-    });
-    expect(client.getQueryState(key)?.isInvalidated).toBe(true);
-  } finally {
-    await hook.unmount();
-    client.clear();
-  }
-});
-
-it("rejects a failed reorder right away without waiting for the day refetch, so the failure toast is not late", async () => {
-  const client = newClient();
-  const key = scheduleItemsQueryKey("room-1", 10);
-  client.setQueryData(key, [place(100), place(101)]);
-  const unwatch = new QueryObserver(client, schedulePlanPlacesQueryOptions(client, "room-1", 10)).subscribe(() => {});
-  api.reorderScheduleItem.mockRejectedValueOnce(new Error("저장 실패"));
-  api.getScheduleItems.mockReset().mockReturnValue(new Promise<RoomScheduleItem[]>(() => {}));
-  const hook = hookHarness(
-    () => useReorderScheduleItem(),
-    (child) => <QueryClientProvider client={client}>{child}</QueryClientProvider>,
-  );
-  try {
-    await hook.render(undefined);
-    await act(async () => {
-      await expect(
-        hook.current.mutateAsync({ roomId: "room-1", scheduleId: 10, itemId: 101, body: { newOrderIndex: 0 } }),
-      ).rejects.toThrow("저장 실패");
-    });
-    expect(ids(client.getQueryData<PlanPlace[]>(key))).toEqual([100, 101]);
-    expect(api.getScheduleItems).toHaveBeenCalledTimes(1);
-  } finally {
-    unwatch();
-    await hook.unmount();
-    client.clear();
-  }
+      expect(client.getQueryData<PlanPlace[]>(key)?.map((p) => p.itemId)).toEqual([100, 101]);
+      expect(api.getScheduleItems).not.toHaveBeenCalled();
+    } finally {
+      await hook.unmount();
+      client.clear();
+    }
+  });
 });
