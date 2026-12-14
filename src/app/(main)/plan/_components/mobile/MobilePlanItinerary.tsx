@@ -1,19 +1,16 @@
 "use client";
 
 import { useReducedMotion } from "framer-motion";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PlanLoadingSkeleton } from "../PlanLoadingSkeleton";
 
 import { PlusIcon } from "@/assets/icons";
 import { DashedPlaceholderBox } from "@/components/mobile/DashedPlaceholderBox";
-import { useExpenseContext } from "@/components/expenses/ExpenseProvider";
 import { usePrefetchScheduleRoutes } from "@/hooks/usePrefetchScheduleRoutes";
 import { useRoomSchedules, useSchedulePlanPlaces } from "@/hooks/useRooms";
-import { expensesInScope } from "@/lib/expenses/expense-scope";
 import { buildMapRouteHref } from "@/lib/mobile-view";
 import type { InsertAnchor } from "@/lib/plan/insertPosition";
-import { summarizePlaceExpenses } from "@/lib/plan/mobilePlanFormat";
 import { planCopy } from "@/lib/plan/planCopy";
 import { schedulePlacesFingerprint } from "@/lib/plan/planTravelLocalStorage";
 import { scheduleIdsToRouteColors, sortedScheduleIdsForRouteColors } from "@/lib/plan/planRouteDayColors";
@@ -24,7 +21,7 @@ import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-rout
 import { PlanTravelTime } from "../travel-time/PlanTravelTime";
 import { TravelRouteRail } from "../travel-time/TravelRouteRail";
 import { MobilePlanPlaceCard } from "./MobilePlanPlaceCard";
-import { MobilePlanPlaceSheets, openPlaceExpenses, type MobilePlanPlaceSheet } from "./MobilePlanPlaceSheets";
+import { MobilePlanPlaceSheets, type MobilePlanPlaceSheet } from "./MobilePlanPlaceSheets";
 
 const EMPTY_PLACES: PlanPlace[] = [];
 
@@ -45,7 +42,6 @@ export function MobilePlanItinerary({
   recentlyAddedItemId,
   onPlaceAdded,
 }: MobilePlanItineraryProps) {
-  const expenses = useExpenseContext();
   const router = useRouter();
   const { data: schedules } = useRoomSchedules(roomId);
   const { data, isLoading, isFetching, isError } = useSchedulePlanPlaces(roomId, scheduleId);
@@ -70,14 +66,6 @@ export function MobilePlanItinerary({
   );
 
   const [sheet, setSheet] = useState<MobilePlanPlaceSheet | null>(null);
-
-  const itemExpenses = useCallback(
-    (itemId: number | undefined) =>
-      typeof itemId === "number"
-        ? expensesInScope(expenses.list.data ?? [], { scheduleId, scheduleItemId: itemId, label: "" })
-        : [],
-    [expenses.list.data, scheduleId],
-  );
 
   function openPlace(place: PlanPlace) {
     const dayNumber = sortRoomSchedules(schedules ?? []).findIndex((s) => s.scheduleId === scheduleId) + 1;
@@ -114,10 +102,8 @@ export function MobilePlanItinerary({
                 orderNumber={index + 1}
                 badgeColor={badgeColor}
                 highlighted={recentlyAddedItemId !== null && place.itemId === recentlyAddedItemId}
-                expenseSummary={summarizePlaceExpenses(itemExpenses(place.itemId))}
                 onOpen={() => openPlace(place)}
                 onOpenActions={() => setSheet({ kind: "actions", place })}
-                onOpenExpenses={() => openPlaceExpenses(expenses, scheduleId, place)}
                 onEditMemo={() => setSheet({ kind: "memo", place })}
                 onEditTime={() => setSheet({ kind: "time", place })}
               />

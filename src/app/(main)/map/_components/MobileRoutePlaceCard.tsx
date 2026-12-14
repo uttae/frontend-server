@@ -16,13 +16,10 @@ type MobileRoutePlaceCardProps = Readonly<{
   orderNumber: number;
   badgeColor: string;
   highlighted: boolean;
-  expenseSummary: string | null;
-  canAddExpense: boolean;
   expanded: boolean;
   onExpand: () => void;
   onCollapse: () => void;
   onOpenActions: () => void;
-  onOpenExpenses: () => void;
   onEditMemo: () => void;
   onEditTime: () => void;
   detail: ReactNode;
@@ -33,13 +30,10 @@ export function MobileRoutePlaceCard({
   orderNumber,
   badgeColor,
   highlighted,
-  expenseSummary,
-  canAddExpense,
   expanded,
   onExpand,
   onCollapse,
   onOpenActions,
-  onOpenExpenses,
   onEditMemo,
   onEditTime,
   detail,
@@ -50,14 +44,12 @@ export function MobileRoutePlaceCard({
       orderNumber={orderNumber}
       badgeColor={badgeColor}
       highlighted={highlighted}
-      expenseSummary={expenseSummary}
       onOpen={expanded ? undefined : onExpand}
       openLabel="상세 보기"
       onOpenActions={onOpenActions}
-      onOpenExpenses={onOpenExpenses}
       onEditMemo={onEditMemo}
       onEditTime={onEditTime}
-      addWhenEmpty={{ time: true, expense: canAddExpense, memo: true }}
+      addWhenEmpty={{ time: true, memo: true }}
       className={expanded ? undefined : "h-full"}
       articleClassName={expanded ? "rounded-none border-0 bg-transparent" : undefined}
     />

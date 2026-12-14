@@ -3,22 +3,12 @@
 import { useRef } from "react";
 import { toast } from "sonner";
 
-import {
-  CoinIcon,
-  LocationAddIcon,
-  SavedAddIcon,
-  TimeClockIcon,
-  TrashIcon,
-  WriteAddIcon,
-  WriteIcon,
-} from "@/assets/icons";
-import { useExpenseContext } from "@/components/expenses/ExpenseProvider";
+import { LocationAddIcon, SavedAddIcon, TimeClockIcon, TrashIcon, WriteAddIcon, WriteIcon } from "@/assets/icons";
 import { ConfirmDialog } from "@/components/settings/ConfirmDialog";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { useDeleteScheduleItem } from "@/hooks/useRooms";
 import { bucketItemCount } from "@/lib/analytics/context";
 import { AnalyticsEvents, trackAnalyticsEvent } from "@/lib/analytics/track";
-import { expensesInScope } from "@/lib/expenses/expense-scope";
 import { insertAnchorAfterItem, resolveInsertIndex, type InsertAnchor } from "@/lib/plan/insertPosition";
 import type { PlanPlace } from "@/lib/plan/types";
 
@@ -30,15 +20,6 @@ import { MobileTimeSheet } from "./MobileTimeSheet";
 export type MobilePlanPlaceSheet =
   | { kind: "actions" | "memo" | "time" | "delete"; place: PlanPlace }
   | { kind: "bookmark"; anchor: InsertAnchor | null };
-
-type ExpenseContextValue = ReturnType<typeof useExpenseContext>;
-
-export function openPlaceExpenses(expenses: ExpenseContextValue, scheduleId: number, place: PlanPlace) {
-  if (typeof place.itemId !== "number") return;
-  const scoped = expensesInScope(expenses.list.data ?? [], { scheduleId, scheduleItemId: place.itemId, label: "" });
-  if (scoped.length === 0) expenses.open({ scheduleId, scheduleItemId: place.itemId });
-  else expenses.openScope({ scheduleId, scheduleItemId: place.itemId, label: place.title });
-}
 
 export function MobilePlanPlaceSheets({
   roomId,
@@ -61,7 +42,6 @@ export function MobilePlanPlaceSheets({
   onInsertFromSearch: (anchor: InsertAnchor) => void;
   onPlaceAdded: (itemId: number) => void;
 }>) {
-  const expenses = useExpenseContext();
   const { mutateAsync: removeItem, isPending: isRemoving } = useDeleteScheduleItem();
   const close = () => onChangeSheet(null);
 
@@ -148,8 +128,6 @@ export function MobilePlanPlaceSheets({
       itemId={itemId}
       canInsert={canInsert}
       places={places}
-      scheduleId={scheduleId}
-      expenses={expenses}
       close={close}
       onInsertFromSearch={onInsertFromSearch}
       onChangeSheet={onChangeSheet}
@@ -162,8 +140,6 @@ function PlaceActionsMenu({
   itemId,
   canInsert,
   places,
-  scheduleId,
-  expenses,
   close,
   onInsertFromSearch,
   onChangeSheet,
@@ -172,8 +148,6 @@ function PlaceActionsMenu({
   itemId: number | null;
   canInsert: boolean;
   places: PlanPlace[];
-  scheduleId: number;
-  expenses: ExpenseContextValue;
   close: () => void;
   onInsertFromSearch: (anchor: InsertAnchor) => void;
   onChangeSheet: (sheet: MobilePlanPlaceSheet | null) => void;
@@ -226,17 +200,6 @@ function PlaceActionsMenu({
                 label="시간 설정"
                 onClick={() => onChangeSheet({ kind: "time", place })}
               />
-              {expenses.canManage ? (
-                <MobileSheetMenuItem
-                  icon={CoinIcon}
-                  label="비용 추가"
-                  disabled={expenses.busy}
-                  onClick={() => {
-                    close();
-                    expenses.open({ scheduleId, scheduleItemId: itemId });
-                  }}
-                />
-              ) : null}
               <MobileSheetMenuItem
                 icon={TrashIcon}
                 label="일정 삭제"

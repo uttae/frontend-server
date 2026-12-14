@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
-import { ChevronDownIcon, CoinIcon, MemoIcon, MenuDotHorizontalIcon, TimeClockIcon } from "@/assets/icons";
+import { ChevronDownIcon, MemoIcon, MenuDotHorizontalIcon, TimeClockIcon } from "@/assets/icons";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
 import { formatScheduleTimeRange } from "@/lib/plan/scheduleTime";
 import type { PlanPlace } from "@/lib/plan/types";
@@ -14,16 +14,14 @@ type MobilePlanPlaceCardProps = Readonly<{
   orderNumber: number;
   badgeColor: string;
   highlighted?: boolean;
-  expenseSummary: string | null;
   onOpen?: () => void;
   openLabel?: string;
   onOpenActions: () => void;
-  onOpenExpenses: () => void;
   onEditMemo: () => void;
   onEditTime: () => void;
   className?: string;
   articleClassName?: string;
-  addWhenEmpty?: { time: boolean; expense: boolean; memo: boolean };
+  addWhenEmpty?: { time: boolean; memo: boolean };
 }>;
 
 function stop(e: { stopPropagation: () => void }) {
@@ -35,11 +33,9 @@ export function MobilePlanPlaceCard({
   orderNumber,
   badgeColor,
   highlighted = false,
-  expenseSummary,
   onOpen,
   openLabel = "경로 보기",
   onOpenActions,
-  onOpenExpenses,
   onEditMemo,
   onEditTime,
   className,
@@ -79,13 +75,7 @@ export function MobilePlanPlaceCard({
                 <h3 className="line-clamp-2 break-words text-title-s text-text">{place.title}</h3>
                 {meta ? <PlaceMeta place={place} meta={meta} /> : null}
               </div>
-              <PlaceTimeAndExpense
-                place={place}
-                expenseSummary={expenseSummary}
-                addWhenEmpty={addWhenEmpty}
-                onEditTime={onEditTime}
-                onOpenExpenses={onOpenExpenses}
-              />
+              <PlaceTime place={place} addWhenEmpty={addWhenEmpty} onEditTime={onEditTime} />
             </div>
           </div>
           <button
@@ -145,88 +135,42 @@ function PlaceMeta({ place, meta }: Readonly<{ place: PlanPlace; meta: string }>
   );
 }
 
-function PlaceTimeAndExpense({
+function PlaceTime({
   place,
-  expenseSummary,
   addWhenEmpty,
   onEditTime,
-  onOpenExpenses,
-}: Pick<MobilePlanPlaceCardProps, "place" | "expenseSummary" | "addWhenEmpty" | "onEditTime" | "onOpenExpenses">) {
-  const summaryId = useId();
+}: Pick<MobilePlanPlaceCardProps, "place" | "addWhenEmpty" | "onEditTime">) {
   const timeRange = formatScheduleTimeRange(place.startTime ?? "", place.endTime);
-  const addTime = !timeRange && Boolean(addWhenEmpty?.time);
-  const addExpense = !expenseSummary && Boolean(addWhenEmpty?.expense);
+  if (timeRange) {
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          stop(e);
+          onEditTime();
+        }}
+        aria-label={`${place.title} 방문 시간 수정`}
+        className="pointer-events-auto flex w-fit items-center gap-1.5 text-body-s-emphasis tabular-nums text-text"
+      >
+        <TimeClockIcon size={18} className="text-primary" />
+        {timeRange}
+      </button>
+    );
+  }
+  if (!addWhenEmpty?.time) return null;
   return (
-    <>
-      {timeRange || expenseSummary || addTime || addExpense ? (
-        <div
-          className={cn(
-            "flex min-w-0 gap-y-1",
-            addWhenEmpty ? "flex-col items-start" : "flex-wrap items-center gap-x-4",
-          )}
-        >
-          {timeRange ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                stop(e);
-                onEditTime();
-              }}
-              aria-label={`${place.title} 방문 시간 수정`}
-              className="pointer-events-auto flex items-center gap-1.5 text-body-s-emphasis tabular-nums text-text"
-            >
-              <TimeClockIcon size={18} className="text-primary" />
-              {timeRange}
-            </button>
-          ) : null}
-          {!timeRange && addTime ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                stop(e);
-                onEditTime();
-              }}
-              aria-label={`${place.title} 방문 시간 추가`}
-              className="pointer-events-auto flex items-center gap-1.5 text-body-s-regular text-text-disabled"
-            >
-              <TimeClockIcon size={18} className="text-icon-disabled" />
-              시간 추가
-            </button>
-          ) : null}
-          {expenseSummary ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                stop(e);
-                onOpenExpenses();
-              }}
-              aria-label={`${place.title} 비용 보기`}
-              aria-describedby={summaryId}
-              className="pointer-events-auto flex min-w-0 max-w-full items-center gap-1.5 text-body-s-emphasis tabular-nums text-text"
-            >
-              <CoinIcon size={18} className="text-primary" />
-              <span id={summaryId} className="min-w-0 truncate" title={expenseSummary}>
-                {expenseSummary}
-              </span>
-            </button>
-          ) : null}
-          {!expenseSummary && addExpense ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                stop(e);
-                onOpenExpenses();
-              }}
-              aria-label={`${place.title} 비용 추가`}
-              className="pointer-events-auto flex items-center gap-1.5 text-body-s-regular text-text-disabled"
-            >
-              <CoinIcon size={18} className="text-icon-disabled" />
-              비용 추가
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-    </>
+    <button
+      type="button"
+      onClick={(e) => {
+        stop(e);
+        onEditTime();
+      }}
+      aria-label={`${place.title} 방문 시간 추가`}
+      className="pointer-events-auto flex w-fit items-center gap-1.5 text-body-s-regular text-text-disabled"
+    >
+      <TimeClockIcon size={18} className="text-icon-disabled" />
+      시간 추가
+    </button>
   );
 }
 

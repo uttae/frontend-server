@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronDownIcon, MenuDotHorizontalIcon, PlusIcon, TrashIcon } from "@/assets/icons";
-import { ExpenseIcon } from "@/components/icons/ExpenseIcon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,9 +20,6 @@ export type PlanDaySectionProps = {
   defaultExpanded?: boolean;
   itineraryScheduleId?: number | null;
   children?: ReactNode;
-  summaryAction?: ReactNode;
-  onRequestAddExpense?: () => void;
-  isAddExpenseDisabled?: boolean;
   onRequestDeleteSchedule?: () => void;
   onRequestInsertScheduleAfter?: () => void;
   isDeleteScheduleDisabled?: boolean;
@@ -44,9 +40,6 @@ export function PlanDaySection({
   defaultExpanded = true,
   itineraryScheduleId,
   children,
-  summaryAction,
-  onRequestAddExpense,
-  isAddExpenseDisabled = false,
   onRequestDeleteSchedule,
   onRequestInsertScheduleAfter,
   isDeleteScheduleDisabled = false,
@@ -85,8 +78,7 @@ export function PlanDaySection({
     }
   }, [trackedSid, expanded, setScheduleExpanded]);
 
-  const showScheduleMenu =
-    onRequestAddExpense != null || onRequestDeleteSchedule != null || onRequestInsertScheduleAfter != null;
+  const showScheduleMenu = onRequestDeleteSchedule != null || onRequestInsertScheduleAfter != null;
 
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -130,12 +122,6 @@ export function PlanDaySection({
                 <MenuDotHorizontalIcon size={20} />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" {...menuPointerBoundary}>
-                {onRequestAddExpense ? (
-                  <DropdownMenuItem disabled={isAddExpenseDisabled} onClick={onRequestAddExpense}>
-                    <ExpenseIcon />
-                    {title} 비용 추가
-                  </DropdownMenuItem>
-                ) : null}
                 {onRequestInsertScheduleAfter ? (
                   <DropdownMenuItem onClick={onRequestInsertScheduleAfter}>
                     <PlusIcon />
@@ -156,19 +142,16 @@ export function PlanDaySection({
             </DropdownMenu>
           ) : null}
         </div>
-        {summaryAction || trackedSid !== undefined ? (
-          <div className="flex min-h-5 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <div className="min-w-0 flex-1">{summaryAction}</div>
-            {trackedSid !== undefined ? (
-              <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-label-m-regular text-text-subtle select-none">
-                경로 보기
-                <Switch
-                  size="sm"
-                  checked={routeVisible}
-                  onCheckedChange={(checked) => setRouteVisible(trackedSid, checked)}
-                />
-              </label>
-            ) : null}
+        {trackedSid !== undefined ? (
+          <div className="flex min-h-5 items-center justify-end">
+            <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-label-m-regular text-text-subtle select-none">
+              경로 보기
+              <Switch
+                size="sm"
+                checked={routeVisible}
+                onCheckedChange={(checked) => setRouteVisible(trackedSid, checked)}
+              />
+            </label>
           </div>
         ) : null}
       </div>

@@ -2,12 +2,9 @@
 
 import { useState } from "react";
 
-import { CalendarAddIcon, CoinIcon, SettingsIcon, TrashIcon } from "@/assets/icons";
-import { useExpenseContext } from "@/components/expenses/ExpenseProvider";
+import { CalendarAddIcon, SettingsIcon, TrashIcon } from "@/assets/icons";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
-import { expensesInScope } from "@/lib/expenses/expense-scope";
 import type { InsertAnchor } from "@/lib/plan/insertPosition";
-import { summarizePlaceExpenses } from "@/lib/plan/mobilePlanFormat";
 
 import { MobilePlanItinerary } from "./MobilePlanItinerary";
 import { MobileSheetMenuItem } from "./MobileSheetMenuItem";
@@ -39,17 +36,7 @@ export function MobilePlanDaySection({
   recentlyAddedItemId,
   onPlaceAdded,
 }: MobilePlanDaySectionProps) {
-  const expenses = useExpenseContext();
   const [manageOpen, setManageOpen] = useState(false);
-
-  const dayExpenses = expensesInScope(expenses.list.data ?? [], { scheduleId, label: dayLabel });
-  const dayExpenseSummary = summarizePlaceExpenses(dayExpenses);
-
-  function openDayExpenses() {
-    setManageOpen(false);
-    if (dayExpenses.length === 0) expenses.open({ scheduleId });
-    else expenses.openScope({ scheduleId, label: dayLabel, subtitle: dateLabel });
-  }
 
   return (
     <section aria-label={`${dayLabel} ${dateLabel}`} className="flex flex-col px-5 pb-5">
@@ -103,25 +90,6 @@ export function MobilePlanDaySection({
                 onRequestDeleteDay();
               }}
             />
-            {expenses.canManage ? (
-              <>
-                <hr className="my-1 shrink-0 border-border-subtle" />
-                <MobileSheetMenuItem
-                  icon={CoinIcon}
-                  label="비용"
-                  disabled={expenses.busy}
-                  onClick={openDayExpenses}
-                  trailing={
-                    dayExpenseSummary ? (
-                      <span className="flex items-center justify-end gap-1 text-body-s-regular tabular-nums text-text-subtle">
-                        <CoinIcon size={18} className="shrink-0 text-icon-subtle" />
-                        <span className="truncate">{dayExpenseSummary}</span>
-                      </span>
-                    ) : null
-                  }
-                />
-              </>
-            ) : null}
           </DrawerBody>
         </DrawerContent>
       </Drawer>

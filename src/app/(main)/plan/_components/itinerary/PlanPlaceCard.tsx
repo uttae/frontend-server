@@ -1,11 +1,9 @@
 "use client";
 
-import { ExpenseEntryButton } from "@/components/expenses/ExpenseProvider";
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 
-import { CoinIcon, LocationIcon, MemoAddIcon, TimeClockIcon } from "@/assets/icons";
+import { LocationIcon, MemoAddIcon, TimeClockIcon } from "@/assets/icons";
 import { ConfirmDialog } from "@/components/settings/ConfirmDialog";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
@@ -309,18 +307,8 @@ export function PlanPlaceCard({
           <div className={PLAN_PLACE_CARD_TW.actionBar}>
             <div className="flex min-w-0 flex-wrap items-center">
               {timeTrigger}
-              {scheduleTimeEdit && scheduleItemId !== null && (
-                <ExpenseEntryButton
-                  scheduleId={scheduleTimeEdit.scheduleId}
-                  scheduleItemId={scheduleItemId}
-                  scopeLabel={place.title}
-                  label="비용"
-                  className={PLAN_PLACE_CARD_TW.actionButton}
-                  icon={<CoinIcon size={16} className={PLAN_PLACE_CARD_TW.actionIcon} />}
-                />
-              )}
+              {memoTrigger}
             </div>
-            {memoTrigger}
           </div>
         ) : null}
       </article>
