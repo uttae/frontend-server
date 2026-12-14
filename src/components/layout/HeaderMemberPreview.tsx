@@ -56,6 +56,17 @@ export function HeaderMemberPreview() {
 
   return (
     <div data-tutorial-target="member-settings" className="flex shrink-0 items-center">
+      <Button
+        ref={headerInviteRef}
+        variant="text"
+        aria-haspopup="dialog"
+        onClick={openInvite}
+        className="hidden @min-[480px]/header:inline-flex"
+      >
+        <UserAddIcon data-icon="inline-start" className="text-primary" />
+        초대하기
+      </Button>
+
       {visible.length > 0 ? (
         <Popover
           open={dropdownOpen}
@@ -144,17 +155,6 @@ export function HeaderMemberPreview() {
           </PopoverContent>
         </Popover>
       ) : null}
-
-      <Button
-        ref={headerInviteRef}
-        variant="text"
-        aria-haspopup="dialog"
-        onClick={openInvite}
-        className="hidden @min-[480px]/header:inline-flex"
-      >
-        <UserAddIcon data-icon="inline-start" className="text-primary" />
-        초대하기
-      </Button>
 
       {inviteOpen && roomId ? (
         <InviteRoomDialog
