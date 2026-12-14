@@ -189,6 +189,18 @@ export async function updateScheduleItemTravelMode(
   );
 }
 
+export async function saveScheduleItemOrder(
+  roomId: string,
+  scheduleId: number,
+  body: { itemIds: number[] },
+): Promise<RoomScheduleItem[]> {
+  return requestJson(
+    apiUrl(`/rooms/${roomId}/schedules/${scheduleId}/items/order`),
+    { method: "PUT", ...jsonBody(body) },
+    { errorMessage: "일정 순서 저장 실패" },
+  );
+}
+
 export async function deleteScheduleItem(roomId: string, scheduleId: number, itemId: number): Promise<void> {
   return requestVoid(
     apiUrl(`/rooms/${roomId}/schedules/${scheduleId}/items/${itemId}`),

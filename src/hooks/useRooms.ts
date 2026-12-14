@@ -1,4 +1,5 @@
-import { AnalyticsEvents } from "@/lib/analytics/track";
+import { bucketItemCount } from "@/lib/analytics/context";
+import { AnalyticsEvents, trackAnalyticsEvent } from "@/lib/analytics/track";
 import { trackRoomMutation } from "@/lib/analytics/room-mutation";
 import { beginExpenseRoomAdmission } from "@/lib/expenses/expense-recovery";
 import { joinStatusForWaitingUi } from "@/lib/join-room-workflow";
@@ -33,6 +34,7 @@ import {
   leaveRoom,
   regenerateInviteCode,
   rejectJoinRequest,
+  saveScheduleItemOrder,
   type BookmarkCategory,
   type RoomBookmark,
   type RoomCreateRequest,
@@ -51,6 +53,7 @@ import {
   applyRoomScheduleItemToPlanPlaces,
   createScheduleItemAtPlanIndex,
   removeScheduleItemFromPlanPlacesCache,
+  reorderPlanPlacesByScheduleItems,
   schedulePlanPlacesQueryOptions,
 } from "@/lib/plan/scheduleItemPlaces";
 import { appendBookmarkCategoryToCache, appendRoomBookmarksToCache } from "@/lib/bookmarks/bookmark-cache-patch";
@@ -326,6 +329,26 @@ export function useUpdateScheduleItemTravelMode(roomId: string, scheduleId: numb
       return updated;
     },
     onError: () => invalidateDayPlacesAfterOwnChange(queryClient, roomId, scheduleId),
+  });
+}
+
+export function useSaveScheduleItemOrder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { roomId: string; scheduleId: number; itemIds: number[] }) =>
+      saveScheduleItemOrder(vars.roomId, vars.scheduleId, { itemIds: vars.itemIds }),
+    onSuccess: async (items, { roomId, scheduleId }) => {
+      trackAnalyticsEvent(AnalyticsEvents.reorderItinerary, {
+        room_id: roomId,
+        item_count_bucket: bucketItemCount(items.length),
+        method: "drag_drop",
+      });
+      const queryKey = scheduleItemsQueryKey(roomId.trim(), scheduleId);
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      const reordered = reorderPlanPlacesByScheduleItems(queryClient.getQueryData<PlanPlace[]>(queryKey), items);
+      if (reordered) queryClient.setQueryData(queryKey, reordered);
+      else await invalidateDayPlacesAfterOwnChange(queryClient, roomId, scheduleId);
+    },
   });
 }
 

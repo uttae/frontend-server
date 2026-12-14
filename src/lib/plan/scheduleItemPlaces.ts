@@ -260,6 +260,21 @@ export async function fetchSchedulePlanPlacesFromCacheOrApi(
   return fetchScheduleItemsAsPlanPlaces(rid, scheduleId);
 }
 
+export function reorderPlanPlacesByScheduleItems(
+  prev: PlanPlace[] | undefined,
+  items: RoomScheduleItem[],
+): PlanPlace[] | null {
+  if (!prev || prev.length !== items.length) return null;
+  const byItemId = new Map(prev.map((place) => [place.itemId, place]));
+  const out: PlanPlace[] = [];
+  for (const item of sortRoomScheduleItemsByOrder(items)) {
+    const existing = byItemId.get(item.itemId);
+    if (!existing) return null;
+    out.push(patchPlanPlaceFromScheduleItem(existing, item));
+  }
+  return out;
+}
+
 export function applyRoomScheduleItemToPlanPlaces(
   prev: PlanPlace[] | undefined,
   updated: RoomScheduleItem,

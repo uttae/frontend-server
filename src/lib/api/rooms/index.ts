@@ -62,6 +62,7 @@ export {
   getScheduleItems,
   getScheduleItemRoute,
   getScheduleItemRoutesBatch,
+  saveScheduleItemOrder,
   updateScheduleItem,
   updateScheduleItemTravelMode,
 } from "./schedule-items";

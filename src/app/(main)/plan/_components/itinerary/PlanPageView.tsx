@@ -12,8 +12,10 @@ import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-rout
 import { dayNumberForInsertAfterDayIndex, mergeSchedulesWithPlaces, sortRoomSchedules } from "@/lib/plan/scheduleMerge";
 import { MAIN_CARD_INNER_PADDING_X_CLASS, MAIN_SCROLLBAR_GUTTER_CLASS } from "@/lib/layout-tokens";
 import { cn } from "@/lib/utils";
-import { usePlanDayFilter } from "@/stores/mobile-plan-day-filter-store";
+import { usePlanDayFilter, type MobilePlanDayFilter } from "@/stores/mobile-plan-day-filter-store";
 import { ConfirmDialog } from "@/components/settings/ConfirmDialog";
+import { Button } from "@/components/ui/button";
+import { usePlanReorder } from "@/hooks/usePlanReorder";
 
 import { planCopy } from "@/lib/plan/planCopy";
 import { useRoomDetail } from "@/hooks/useRoomDetail";
@@ -66,6 +68,47 @@ export function PlanPageView() {
   }, [scheduleIdsKey]);
 
   const [dayFilter, setDayFilter] = usePlanDayFilter(roomId, scheduleIds);
+
+  const [editingScheduleIdState, setEditingScheduleId] = useState<number | null>(null);
+  const editingScheduleId =
+    editingScheduleIdState !== null && scheduleIds.includes(editingScheduleIdState) ? editingScheduleIdState : null;
+  const reorder = usePlanReorder({ roomId, editingScheduleId, onEditingScheduleChange: setEditingScheduleId });
+  const { cancel: cancelReorder, isSaving: isSavingOrder } = reorder;
+  const [pendingDayId, setPendingDayId] = useState<number | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const chipRowRef = useRef<HTMLDivElement>(null);
+  const editingDayRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (editingScheduleId === null || isSavingOrder || pendingDayId !== null) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (editingDayRef.current?.contains(target) || chipRowRef.current?.contains(target)) return;
+      if (target.closest("[data-sonner-toaster]")) return;
+      if (target instanceof HTMLElement && event.offsetX >= target.clientWidth) return;
+      cancelReorder();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") cancelReorder();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [cancelReorder, editingScheduleId, isSavingOrder, pendingDayId]);
+
+  const handleSelectDay = (next: MobilePlanDayFilter) => {
+    if (editingScheduleId === null) {
+      setDayFilter(next);
+      return;
+    }
+    if (next === "all" || next === editingScheduleId || isSavingOrder) return;
+    if (reorder.hasChanges) setPendingDayId(next);
+    else reorder.start(next);
+  };
 
   const planDays = useMemo(
     () => (scheduleList.length > 0 ? mergeSchedulesWithPlaces(scheduleList) : []),
@@ -150,6 +193,22 @@ export function PlanPageView() {
 
   const visibleDays = planDays.flatMap((day, dayIndex) => {
     const scheduleId = sortedSchedules[dayIndex]!.scheduleId;
+    if (editingScheduleId !== null) {
+      if (scheduleId !== editingScheduleId) return [];
+      return [
+        <div key={day.id} ref={editingDayRef}>
+          <PlanScheduleDayBlock
+            roomId={roomId}
+            scheduleId={scheduleId}
+            title={day.dayLabel}
+            subtitle={day.dateLabel}
+            dateHeading={day.shortDateLabel}
+            reorder={{ scrollRef, disabled: isSavingOrder }}
+            isScheduleMenuDisabled
+          />
+        </div>,
+      ];
+    }
     if (dayFilter !== "all" && dayFilter !== scheduleId) return [];
     return [
       <PlanScheduleDayBlock
@@ -159,6 +218,7 @@ export function PlanPageView() {
         title={day.dayLabel}
         subtitle={day.dateLabel}
         dateHeading={day.shortDateLabel}
+        onRequestReorder={() => reorder.start(scheduleId)}
         onRequestDeleteSchedule={() => handleDeleteScheduleDay(dayIndex)}
         onRequestInsertScheduleAfter={() => handleInsertScheduleAfter(dayIndex)}
         isScheduleMenuDisabled={isCreatingSchedule || isDeletingSchedule}
@@ -168,14 +228,29 @@ export function PlanPageView() {
 
   return (
     <>
-      <div className={cn("min-h-0 flex-1 overflow-y-auto bg-fill", MAIN_SCROLLBAR_GUTTER_CLASS)}>
+      <div ref={scrollRef} className={cn("min-h-0 flex-1 overflow-y-auto bg-fill", MAIN_SCROLLBAR_GUTTER_CLASS)}>
         {scheduleIds.length > 0 ? (
-          <PlanDayChipRow
-            scheduleIds={scheduleIds}
-            selected={dayFilter}
-            onSelect={setDayFilter}
-            className="sticky top-0 z-10 bg-fill px-5 py-4"
-          />
+          <div ref={chipRowRef} className="sticky top-0 z-30 bg-fill px-5 py-4">
+            <PlanDayChipRow
+              scheduleIds={scheduleIds}
+              selected={editingScheduleId ?? dayFilter}
+              showAll={editingScheduleId === null}
+              onSelect={handleSelectDay}
+            >
+              {editingScheduleId !== null ? (
+                <Button
+                  tone="brand"
+                  size="sm"
+                  loading={isSavingOrder}
+                  loadingLabel="저장 중"
+                  onClick={reorder.commit}
+                  className="shrink-0"
+                >
+                  완료
+                </Button>
+              ) : null}
+            </PlanDayChipRow>
+          </div>
         ) : null}
         <div className="flex flex-col gap-2.5 px-5 pb-5">
           {showInitialLoading ? <PlanLoadingSkeleton /> : null}
@@ -191,6 +266,18 @@ export function PlanPageView() {
         </div>
       </div>
       {deleteDayDialog}
+      {pendingDayId !== null ? (
+        <ConfirmDialog
+          title="진행사항을 모두 잃습니다. 다른 일차를 보시겠습니까?"
+          cancelLabel="아니오"
+          confirmLabel="예"
+          onConfirm={() => {
+            reorder.start(pendingDayId);
+            setPendingDayId(null);
+          }}
+          onCancel={() => setPendingDayId(null)}
+        />
+      ) : null}
     </>
   );
 }

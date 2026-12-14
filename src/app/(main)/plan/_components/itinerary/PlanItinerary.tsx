@@ -1,14 +1,18 @@
 "use client";
 import { Spinner } from "@/components/ui/spinner";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type RefObject } from "react";
 import { PlanLoadingSkeleton } from "../PlanLoadingSkeleton";
 import { toast } from "sonner";
 
 import { useCreateScheduleItem, useSchedulePlanPlaces } from "@/hooks/useRooms";
 import { AnalyticsEvents, trackAnalyticsEvent } from "@/lib/analytics/track";
 import { bucketItemCount } from "@/lib/analytics/context";
+import { MenuHamburgerIcon } from "@/assets/icons";
+import { usePlanReorderDrag } from "@/hooks/usePlanReorderDrag";
 import { usePrefetchScheduleRoutes } from "@/hooks/usePrefetchScheduleRoutes";
+import { cn } from "@/lib/utils";
+import { placesInDraftOrder, usePlanReorderDraftStore } from "@/stores/plan-reorder-draft-store";
 import { useMapCenterStore } from "@/stores/map-center-store";
 import { schedulePlacesFingerprint } from "@/lib/plan/planTravelLocalStorage";
 import { scheduleIdsToRouteColors, sortedScheduleIdsForRouteColors } from "@/lib/plan/planRouteDayColors";
@@ -25,12 +29,20 @@ import { PlanTravelSegment } from "./PlanTravelSegment";
 
 const EMPTY_PLAN_PLACES: PlanPlace[] = [];
 
+export type PlanItineraryReorder = {
+  scrollRef: RefObject<HTMLElement | null>;
+  disabled: boolean;
+};
+
 export type PlanItineraryProps = {
   roomId: string;
   scheduleId: number;
+  reorder?: PlanItineraryReorder;
 };
 
-export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
+const PLACE_GROUP_GAP_PX = 10;
+
+export function PlanItinerary({ roomId, scheduleId, reorder }: PlanItineraryProps) {
   const mapCenter = useMapCenterStore((s) => s.mapCenter);
   const visibleByScheduleId = usePlanScheduleRouteVisibilityStore((s) => s.visibleByScheduleId);
   const routeColorByScheduleId = useMemo(
@@ -47,6 +59,20 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
   } = useSchedulePlanPlaces(roomId, scheduleId);
 
   const places = placesData ?? EMPTY_PLAN_PLACES;
+  const draft = usePlanReorderDraftStore((s) => s.draftByRoomId[roomId]);
+  const setDraft = usePlanReorderDraftStore((s) => s.setDraft);
+  const listPlaces = useMemo(() => placesInDraftOrder(places, draft, scheduleId), [draft, places, scheduleId]);
+  const listItemIds = useMemo(
+    () => listPlaces.flatMap((place) => (typeof place.itemId === "number" ? [place.itemId] : [])),
+    [listPlaces],
+  );
+  const drag = usePlanReorderDrag({
+    itemIds: listItemIds,
+    enabled: reorder !== undefined && !reorder.disabled,
+    rowGapPx: PLACE_GROUP_GAP_PX,
+    scrollRef: reorder?.scrollRef,
+    onReorder: (itemIds) => setDraft(roomId, { scheduleId, itemIds }),
+  });
 
   const scheduleFingerprint = useMemo(() => schedulePlacesFingerprint(places), [places]);
 
@@ -130,46 +156,66 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
         </p>
       ) : null}
 
-      {places.map((place, index) => {
+      {listPlaces.map((place, index) => {
         const insertIndex = index + 1;
-        const nextItemId = places[index + 1]?.itemId;
+        const itemId = place.itemId;
+        const next = listPlaces[index + 1];
+        const nextItemId = next?.itemId;
 
         return (
-          <div key={place.id} className="flex flex-col gap-2">
+          <div
+            key={place.id}
+            ref={reorder && typeof itemId === "number" ? (el) => drag.registerRow(itemId, el) : undefined}
+            style={typeof itemId === "number" ? drag.rowStyle(itemId) : undefined}
+            className={cn("flex flex-col gap-2", reorder && "pr-14")}
+          >
             <PlanPlaceCard
               place={place}
-              itineraryItemCount={places.length}
+              itineraryItemCount={listPlaces.length}
               displayOrderIndex={index + 1}
               orderBadgeColor={orderBadgeColor}
               scheduleTimeEdit={{ roomId, scheduleId }}
               onInsertBelow={() => setActiveInsertIndex(insertIndex)}
+              reorderHandle={
+                reorder && typeof itemId === "number" ? (
+                  <button
+                    type="button"
+                    aria-label={`${place.title} 순서 옮기기`}
+                    disabled={reorder.disabled}
+                    onPointerDown={(e) => drag.startDrag(itemId, e)}
+                    className="flex size-10 cursor-grab touch-none items-center justify-center rounded-md text-icon-subtle active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <MenuHamburgerIcon size={24} />
+                  </button>
+                ) : undefined
+              }
             />
-            {index < places.length - 1 && typeof place.itemId === "number" && typeof nextItemId === "number" ? (
+            {next && typeof itemId === "number" && typeof nextItemId === "number" ? (
               <PlanTravelSegment>
                 <PlanTravelTime
                   contentOnly
                   className="w-full"
                   roomId={roomId}
                   scheduleId={scheduleId}
-                  segmentSourceItemId={place.itemId}
+                  segmentSourceItemId={itemId}
                   destinationItemId={nextItemId}
                   scheduleFingerprint={scheduleFingerprint}
                   travelMode={place.travelMode}
                   originGooglePlaceId={place.googlePlaceId}
                   originPlaceName={place.title}
-                  destinationGooglePlaceId={places[index + 1].googlePlaceId}
-                  destinationPlaceName={places[index + 1].title}
+                  destinationGooglePlaceId={next.googlePlaceId}
+                  destinationPlaceName={next.title}
                   routeQueryEnabled={
                     placesData !== undefined &&
                     !isFetchingPlaces &&
                     routesBatchSettled &&
-                    existingItemIds.has(place.itemId) &&
+                    existingItemIds.has(itemId) &&
                     existingItemIds.has(nextItemId)
                   }
                 />
               </PlanTravelSegment>
             ) : null}
-            {activeInsertIndex === insertIndex && insertIndex < places.length ? (
+            {!reorder && activeInsertIndex === insertIndex && insertIndex < listPlaces.length ? (
               <PlanAddPlaceControls
                 coords={mapCenter}
                 disabled={addControlsDisabled}
@@ -183,18 +229,20 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
         );
       })}
 
-      <div className="flex flex-col gap-2">
-        <PlanAddPlaceControls
-          key={bottomInsertActive ? "insert-below-last" : "bottom"}
-          coords={mapCenter}
-          disabled={addControlsDisabled}
-          autoFocus={bottomInsertActive}
-          onPickPrediction={(p) => void handlePickPrediction(p)}
-          onOpenBookmark={() => setBookmarkModal({})}
-          onDismiss={dismissInsert}
-        />
-        {isAdding ? <Spinner aria-label="장소 추가 중" /> : null}
-      </div>
+      {reorder ? null : (
+        <div className="flex flex-col gap-2">
+          <PlanAddPlaceControls
+            key={bottomInsertActive ? "insert-below-last" : "bottom"}
+            coords={mapCenter}
+            disabled={addControlsDisabled}
+            autoFocus={bottomInsertActive}
+            onPickPrediction={(p) => void handlePickPrediction(p)}
+            onOpenBookmark={() => setBookmarkModal({})}
+            onDismiss={dismissInsert}
+          />
+          {isAdding ? <Spinner aria-label="장소 추가 중" /> : null}
+        </div>
+      )}
 
       {bookmarkModal ? (
         <AddFromBookmarkModal

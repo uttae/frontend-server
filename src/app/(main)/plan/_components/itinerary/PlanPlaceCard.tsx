@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 
 import { LocationIcon, MemoAddIcon, TimeClockIcon } from "@/assets/icons";
@@ -40,6 +40,7 @@ export type PlanPlaceCardProps = {
     scheduleId: number;
   };
   onInsertBelow?: () => void;
+  reorderHandle?: ReactNode;
 };
 
 function stopCardActivation(e: React.SyntheticEvent) {
@@ -53,7 +54,9 @@ export function PlanPlaceCard({
   orderBadgeColor,
   scheduleTimeEdit,
   onInsertBelow,
+  reorderHandle,
 }: PlanPlaceCardProps) {
+  const reordering = reorderHandle !== undefined;
   const { setSelectedPlace } = useSelectedPlace();
   const focusPlace = usePlanMapFocusStore((s) => s.focusPlace);
   const clearFocus = usePlanMapFocusStore((s) => s.clearFocus);
@@ -200,123 +203,126 @@ export function PlanPlaceCard({
 
   return (
     <div className="flex w-full flex-col gap-2">
-      <article
-        ref={articleRef}
-        onClick={handleCardClick}
-        aria-current={focused || undefined}
-        className={cn(
-          "w-full cursor-pointer transition-colors",
-          PLAN_PLACE_CARD_TW.article,
-          focused && "ring-1 ring-primary",
-        )}
-      >
-        <div className={PLAN_PLACE_CARD_TW.contents}>
-          <div className={PLAN_PLACE_CARD_TW.placeInfo}>
-            {(() => {
-              const media = photoLoading ? (
-                <Spinner className="absolute inset-0 m-auto h-5 w-5" aria-hidden />
-              ) : visiblePhotoUrl ? (
-                <Image
-                  src={visiblePhotoUrl}
-                  alt={place.title}
-                  fill
-                  unoptimized
-                  referrerPolicy="no-referrer"
-                  className="object-cover"
-                  draggable={false}
-                  onError={(event) =>
-                    handlePlacePhotoImageError({
-                      source: "plan-place-card",
-                      googlePlaceId: place.googlePlaceId,
-                      placeName: place.title,
-                      image: event.currentTarget,
-                      onPhotoUnavailable: markPhotoUnavailable,
-                    })
-                  }
-                />
-              ) : null;
-              const orderBadge = (
-                <PlanOrderIndexBadge orderIndex={displayOrderIndex} backgroundColorHex={orderBadgeColor} />
-              );
+      <div className="relative">
+        <article
+          ref={articleRef}
+          onClick={handleCardClick}
+          aria-current={focused || undefined}
+          className={cn(
+            "w-full cursor-pointer transition-colors",
+            PLAN_PLACE_CARD_TW.article,
+            focused && "ring-1 ring-primary",
+          )}
+        >
+          <div className={PLAN_PLACE_CARD_TW.contents}>
+            <div className={PLAN_PLACE_CARD_TW.placeInfo}>
+              {(() => {
+                const media = photoLoading ? (
+                  <Spinner className="absolute inset-0 m-auto h-5 w-5" aria-hidden />
+                ) : visiblePhotoUrl ? (
+                  <Image
+                    src={visiblePhotoUrl}
+                    alt={place.title}
+                    fill
+                    unoptimized
+                    referrerPolicy="no-referrer"
+                    className="object-cover"
+                    draggable={false}
+                    onError={(event) =>
+                      handlePlacePhotoImageError({
+                        source: "plan-place-card",
+                        googlePlaceId: place.googlePlaceId,
+                        placeName: place.title,
+                        image: event.currentTarget,
+                        onPhotoUnavailable: markPhotoUnavailable,
+                      })
+                    }
+                  />
+                ) : null;
+                const orderBadge = (
+                  <PlanOrderIndexBadge orderIndex={displayOrderIndex} backgroundColorHex={orderBadgeColor} />
+                );
 
-              if (!hasGooglePlace) {
+                if (!hasGooglePlace) {
+                  return (
+                    <div ref={thumbnailRef} className={PLAN_PLACE_CARD_TW.thumbnail}>
+                      {media}
+                      {orderBadge}
+                    </div>
+                  );
+                }
+
                 return (
-                  <div ref={thumbnailRef} className={PLAN_PLACE_CARD_TW.thumbnail}>
+                  <div
+                    ref={thumbnailRef}
+                    className={cn(PLAN_PLACE_CARD_TW.thumbnail, "block cursor-pointer transition hover:brightness-105")}
+                  >
                     {media}
                     {orderBadge}
+                    <span className={PLAN_PLACE_CARD_TW.thumbnailMapMark} aria-hidden>
+                      <LocationIcon size={14} className="[&_path]:[stroke-width:1.2]" />
+                    </span>
                   </div>
                 );
-              }
+              })()}
 
-              return (
-                <div
-                  ref={thumbnailRef}
-                  className={cn(PLAN_PLACE_CARD_TW.thumbnail, "block cursor-pointer transition hover:brightness-105")}
-                >
-                  {media}
-                  {orderBadge}
-                  <span className={PLAN_PLACE_CARD_TW.thumbnailMapMark} aria-hidden>
-                    <LocationIcon size={14} className="[&_path]:[stroke-width:1.2]" />
-                  </span>
+              <div className={PLAN_PLACE_CARD_TW.contentColumn}>
+                <div className="flex min-w-0 flex-col gap-1">
+                  <h3 className={PLAN_PLACE_CARD_TW.title} title={place.title}>
+                    {place.title}
+                  </h3>
+                  {place.primaryTypeDisplayName ? (
+                    <span className={PLAN_PLACE_CARD_TW.tag}>
+                      <span className="truncate">{place.primaryTypeDisplayName}</span>
+                    </span>
+                  ) : null}
                 </div>
-              );
-            })()}
 
-            <div className={PLAN_PLACE_CARD_TW.contentColumn}>
-              <div className="flex min-w-0 flex-col gap-1">
-                <h3 className={PLAN_PLACE_CARD_TW.title} title={place.title}>
-                  {place.title}
-                </h3>
-                {place.primaryTypeDisplayName ? (
-                  <span className={PLAN_PLACE_CARD_TW.tag}>
-                    <span className="truncate">{place.primaryTypeDisplayName}</span>
+                {place.subtitle ? (
+                  <p className={PLAN_PLACE_CARD_TW.address} title={place.subtitle}>
+                    <span className="flex h-5 shrink-0 items-center text-icon-subtle">
+                      <LocationIcon size={16} />
+                    </span>
+                    <span className="line-clamp-2 min-w-0 break-words">{place.subtitle}</span>
+                  </p>
+                ) : null}
+
+                {timeRange && !canEditScheduleItem ? (
+                  <span
+                    className={cn(
+                      "inline-flex w-fit items-center rounded-md bg-primary/10 px-2 py-0.5",
+                      PLAN_PLACE_CARD_TW.titleCompact,
+                      "text-body-s-regular mobile:text-body-xs-regular tabular-nums text-primary-strong",
+                    )}
+                  >
+                    {timeRange}
                   </span>
                 ) : null}
               </div>
-
-              {place.subtitle ? (
-                <p className={PLAN_PLACE_CARD_TW.address} title={place.subtitle}>
-                  <span className="flex h-5 shrink-0 items-center text-icon-subtle">
-                    <LocationIcon size={16} />
-                  </span>
-                  <span className="line-clamp-2 min-w-0 break-words">{place.subtitle}</span>
-                </p>
-              ) : null}
-
-              {timeRange && !canEditScheduleItem ? (
-                <span
-                  className={cn(
-                    "inline-flex w-fit items-center rounded-md bg-primary/10 px-2 py-0.5",
-                    PLAN_PLACE_CARD_TW.titleCompact,
-                    "text-body-s-regular mobile:text-body-xs-regular tabular-nums text-primary-strong",
-                  )}
-                >
-                  {timeRange}
-                </span>
-              ) : null}
             </div>
+            {canManageServerItem && !reordering ? (
+              <PlanPlaceCardMenu
+                placeTitle={place.title}
+                deleteDisabled={isDeletingItem}
+                onDelete={() => setConfirmTarget("item")}
+                onInsertBelow={onInsertBelow}
+              />
+            ) : null}
           </div>
-          {canManageServerItem ? (
-            <PlanPlaceCardMenu
-              placeTitle={place.title}
-              deleteDisabled={isDeletingItem}
-              onDelete={() => setConfirmTarget("item")}
-              onInsertBelow={onInsertBelow}
-            />
+
+          {canEditScheduleItem ? (
+            <div className={PLAN_PLACE_CARD_TW.actionBar} inert={reordering}>
+              <div className="flex min-w-0 flex-wrap items-center">
+                {timeTrigger}
+                {memoTrigger}
+              </div>
+            </div>
           ) : null}
-        </div>
+        </article>
+        {reorderHandle ? <div className="absolute top-1/2 left-full ml-4 -translate-y-1/2">{reorderHandle}</div> : null}
+      </div>
 
-        {canEditScheduleItem ? (
-          <div className={PLAN_PLACE_CARD_TW.actionBar}>
-            <div className="flex min-w-0 flex-wrap items-center">
-              {timeTrigger}
-              {memoTrigger}
-            </div>
-          </div>
-        ) : null}
-      </article>
-
-      {canEditScheduleItem && timeOpen && scheduleTimeEdit && scheduleItemId !== null ? (
+      {canEditScheduleItem && !reordering && timeOpen && scheduleTimeEdit && scheduleItemId !== null ? (
         <PlanItemTimeEditor
           key={`time-${scheduleTimeEdit.scheduleId}-${scheduleItemId}`}
           roomId={scheduleTimeEdit.roomId}
@@ -328,7 +334,7 @@ export function PlanPlaceCard({
         />
       ) : null}
 
-      {canEditScheduleItem && memoOpen && scheduleTimeEdit && scheduleItemId !== null ? (
+      {canEditScheduleItem && !reordering && memoOpen && scheduleTimeEdit && scheduleItemId !== null ? (
         <PlanItemMemoEditor
           key={`memo-${scheduleTimeEdit.scheduleId}-${scheduleItemId}`}
           roomId={scheduleTimeEdit.roomId}
@@ -339,12 +345,14 @@ export function PlanPlaceCard({
         />
       ) : null}
 
-      {hasMemo && !memoOpen ? (
-        <PlanItemMemoReadOnly
-          memo={memoText}
-          onDelete={canEditScheduleItem ? () => setConfirmTarget("memo") : undefined}
-          isDeleting={isUpdatingItem}
-        />
+      {hasMemo && (reordering || !memoOpen) ? (
+        <div inert={reordering}>
+          <PlanItemMemoReadOnly
+            memo={memoText}
+            onDelete={canEditScheduleItem ? () => setConfirmTarget("memo") : undefined}
+            isDeleting={isUpdatingItem}
+          />
+        </div>
       ) : null}
       {confirmTarget === "item" ? (
         <ConfirmDialog

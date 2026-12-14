@@ -1,6 +1,6 @@
 "use client";
 
-import { MenuDotHorizontalIcon, PlusIcon, TrashIcon } from "@/assets/icons";
+import { MenuDotHorizontalIcon, PlusIcon, TrashIcon, WriteIcon } from "@/assets/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +17,7 @@ export type PlanDaySectionProps = {
   subtitle?: string;
   itineraryScheduleId?: number | null;
   children?: ReactNode;
+  onRequestReorder?: () => void;
   onRequestDeleteSchedule?: () => void;
   onRequestInsertScheduleAfter?: () => void;
   isDeleteScheduleDisabled?: boolean;
@@ -36,6 +37,7 @@ export function PlanDaySection({
   subtitle,
   itineraryScheduleId,
   children,
+  onRequestReorder,
   onRequestDeleteSchedule,
   onRequestInsertScheduleAfter,
   isDeleteScheduleDisabled = false,
@@ -49,7 +51,8 @@ export function PlanDaySection({
   );
   const setRouteVisible = usePlanScheduleRouteVisibilityStore((s) => s.setRouteVisible);
 
-  const showScheduleMenu = onRequestDeleteSchedule != null || onRequestInsertScheduleAfter != null;
+  const showScheduleMenu =
+    onRequestReorder != null || onRequestDeleteSchedule != null || onRequestInsertScheduleAfter != null;
 
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -72,6 +75,12 @@ export function PlanDaySection({
                 <MenuDotHorizontalIcon size={20} />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" {...menuPointerBoundary}>
+                {onRequestReorder ? (
+                  <DropdownMenuItem onClick={onRequestReorder}>
+                    <WriteIcon />
+                    순서 변경
+                  </DropdownMenuItem>
+                ) : null}
                 {onRequestInsertScheduleAfter ? (
                   <DropdownMenuItem onClick={onRequestInsertScheduleAfter}>
                     <PlusIcon />

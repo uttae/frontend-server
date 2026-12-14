@@ -1,7 +1,7 @@
 "use client";
 
 import { PlanDaySection } from "./PlanDaySection";
-import { PlanItinerary } from "./PlanItinerary";
+import { PlanItinerary, type PlanItineraryReorder } from "./PlanItinerary";
 
 type PlanScheduleDayBlockProps = {
   roomId: string;
@@ -9,6 +9,8 @@ type PlanScheduleDayBlockProps = {
   title: string;
   subtitle?: string;
   dateHeading?: string;
+  reorder?: PlanItineraryReorder;
+  onRequestReorder?: () => void;
   onRequestDeleteSchedule?: () => void;
   onRequestInsertScheduleAfter?: () => void;
   isScheduleMenuDisabled?: boolean;
@@ -20,6 +22,8 @@ export function PlanScheduleDayBlock({
   title,
   subtitle,
   dateHeading,
+  reorder,
+  onRequestReorder,
   onRequestDeleteSchedule,
   onRequestInsertScheduleAfter,
   isScheduleMenuDisabled = false,
@@ -29,11 +33,12 @@ export function PlanScheduleDayBlock({
       title={title}
       subtitle={dateHeading ?? subtitle}
       itineraryScheduleId={scheduleId}
+      onRequestReorder={onRequestReorder}
       onRequestDeleteSchedule={onRequestDeleteSchedule}
       onRequestInsertScheduleAfter={onRequestInsertScheduleAfter}
       isScheduleMenuDisabled={isScheduleMenuDisabled}
     >
-      <PlanItinerary roomId={roomId} scheduleId={scheduleId} />
+      <PlanItinerary roomId={roomId} scheduleId={scheduleId} reorder={reorder} />
     </PlanDaySection>
   );
 }

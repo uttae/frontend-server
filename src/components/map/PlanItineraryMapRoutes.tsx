@@ -26,6 +26,7 @@ import { flattenPlanItinerarySegmentsFromPlaces } from "@/lib/plan/planItinerary
 import { planItinerarySegmentMapPathQueryKey } from "@/lib/query-keys";
 import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
 import { usePlanMapFocusStore } from "@/stores/plan-map-focus-store";
+import { placesInDraftOrder, usePlanReorderDraftStore } from "@/stores/plan-reorder-draft-store";
 import { useSessionStore } from "@/stores/session-store";
 
 import { PlanItineraryStopMapPin } from "./PlanItineraryStopMapPin";
@@ -99,7 +100,10 @@ export function PlanItineraryMapRoutes({
     })),
   });
 
-  const buckets = orderedScheduleIdsForQueries.map((_, idx) => placesQueries[idx]?.data ?? []);
+  const reorderDraft = usePlanReorderDraftStore((s) => s.draftByRoomId[rid]);
+  const buckets = orderedScheduleIdsForQueries.map((scheduleId, idx) =>
+    placesInDraftOrder(placesQueries[idx]?.data ?? [], reorderDraft, scheduleId),
+  );
   const segments = flattenPlanItinerarySegmentsFromPlaces(routesReady ? orderedScheduleIdsForQueries : [], buckets);
 
   const fingerprintByScheduleId = new Map<number, string>(
