@@ -1,6 +1,6 @@
 "use client";
 
-import { MenuDotHorizontalIcon, PlusIcon, TrashIcon, WriteIcon } from "@/assets/icons";
+import { ArrowSortIcon, MenuDotHorizontalIcon, TrashIcon } from "@/assets/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,7 +20,6 @@ export type PlanDaySectionProps = {
   children?: ReactNode;
   onRequestReorder?: () => void;
   onRequestDeleteSchedule?: () => void;
-  onRequestInsertScheduleAfter?: () => void;
   isDeleteScheduleDisabled?: boolean;
   isScheduleMenuDisabled?: boolean;
 };
@@ -40,7 +39,6 @@ export function PlanDaySection({
   children,
   onRequestReorder,
   onRequestDeleteSchedule,
-  onRequestInsertScheduleAfter,
   isDeleteScheduleDisabled = false,
   isScheduleMenuDisabled = false,
 }: PlanDaySectionProps) {
@@ -52,8 +50,7 @@ export function PlanDaySection({
   );
   const setRouteVisible = usePlanScheduleRouteVisibilityStore((s) => s.setRouteVisible);
 
-  const showScheduleMenu =
-    onRequestReorder != null || onRequestDeleteSchedule != null || onRequestInsertScheduleAfter != null;
+  const showScheduleMenu = onRequestReorder != null || onRequestDeleteSchedule != null;
 
   return (
     <section className="flex flex-col gap-2.5" aria-label={subtitle ? `${title} ${subtitle}` : title}>
@@ -69,7 +66,6 @@ export function PlanDaySection({
               disabled={isScheduleMenuDisabled}
               isDeleteDisabled={isDeleteScheduleDisabled}
               onRequestReorder={onRequestReorder}
-              onRequestInsertAfter={onRequestInsertScheduleAfter}
               onRequestDelete={onRequestDeleteSchedule}
             />
           ) : null}
@@ -96,14 +92,12 @@ export function PlanDayMenu({
   disabled = false,
   isDeleteDisabled = false,
   onRequestReorder,
-  onRequestInsertAfter,
   onRequestDelete,
   className,
 }: Readonly<{
   disabled?: boolean;
   isDeleteDisabled?: boolean;
   onRequestReorder?: () => void;
-  onRequestInsertAfter?: () => void;
   onRequestDelete?: () => void;
   className?: string;
 }>) {
@@ -124,14 +118,8 @@ export function PlanDayMenu({
       <DropdownMenuContent align="end" {...menuPointerBoundary}>
         {onRequestReorder ? (
           <DropdownMenuItem onClick={onRequestReorder}>
-            <WriteIcon />
-            순서 변경
-          </DropdownMenuItem>
-        ) : null}
-        {onRequestInsertAfter ? (
-          <DropdownMenuItem onClick={onRequestInsertAfter}>
-            <PlusIcon />
-            일차 추가
+            <ArrowSortIcon />
+            일차 순서 변경
           </DropdownMenuItem>
         ) : null}
         {onRequestDelete ? (

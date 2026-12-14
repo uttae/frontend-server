@@ -1,4 +1,4 @@
-import { apiUrl, jsonBody, requestJson, requestVoid } from "@/lib/api/http";
+import { apiUrl, requestJson, requestVoid } from "@/lib/api/http";
 import type { RoomScheduleItem } from "./schedule-items";
 
 export type RoomSchedule = {
@@ -8,18 +8,6 @@ export type RoomSchedule = {
   date: string;
   createdAt: string;
 };
-
-export type RoomScheduleCreateRequest = {
-  dayNumber?: number;
-};
-
-export async function createRoomSchedule(roomId: string, body: RoomScheduleCreateRequest): Promise<RoomSchedule> {
-  return requestJson(
-    apiUrl(`/rooms/${roomId}/schedules`),
-    { method: "POST", ...jsonBody(body) },
-    { errorMessage: "일정 생성 실패" },
-  );
-}
 
 export type RoomScheduleWithItems = RoomSchedule & {
   items?: RoomScheduleItem[];

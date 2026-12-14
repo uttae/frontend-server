@@ -4,12 +4,12 @@ import { PlanLoadingSkeleton } from "../PlanLoadingSkeleton";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { useCreateRoomSchedule, useDeleteRoomSchedule, useRoomSchedules } from "@/hooks/useRooms";
+import { useDeleteRoomSchedule, useRoomSchedules } from "@/hooks/useRooms";
 import { usePlanMapFocusStore } from "@/stores/plan-map-focus-store";
 import { useSessionStore } from "@/stores/session-store";
 import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
 
-import { dayNumberForInsertAfterDayIndex, mergeSchedulesWithPlaces, sortRoomSchedules } from "@/lib/plan/scheduleMerge";
+import { mergeSchedulesWithPlaces, sortRoomSchedules } from "@/lib/plan/scheduleMerge";
 import { MAIN_CARD_INNER_PADDING_X_CLASS, MAIN_SCROLLBAR_GUTTER_CLASS } from "@/lib/layout-tokens";
 import { cn } from "@/lib/utils";
 import { usePlanDayFilter, type MobilePlanDayFilter } from "@/stores/mobile-plan-day-filter-store";
@@ -57,7 +57,6 @@ export function PlanPageView() {
     scheduleId: number;
     isLast: boolean;
   } | null>(null);
-  const { mutateAsync: createScheduleAsync, isPending: isCreatingSchedule } = useCreateRoomSchedule();
 
   const scheduleList = useMemo(() => schedules ?? [], [schedules]);
   const sortedSchedules = useMemo(() => sortRoomSchedules(scheduleList), [scheduleList]);
@@ -171,18 +170,6 @@ export function PlanPageView() {
     );
   }, [dayToDelete, deleteSchedule, roomId]);
 
-  const handleInsertScheduleAfter = useCallback(
-    (dayIndex: number) => {
-      if (!roomId.length) return;
-      if (isCreatingSchedule) return;
-      const dayNumber = dayNumberForInsertAfterDayIndex(dayIndex);
-      void createScheduleAsync({ roomId, body: { dayNumber } }).catch((e) => {
-        toast.error(e instanceof Error && e.message.trim() ? e.message : "일차를 추가하지 못했어요.");
-      });
-    },
-    [createScheduleAsync, isCreatingSchedule, roomId],
-  );
-
   const showInitialLoading = Boolean(roomId.length > 0 && isPending && schedules === undefined);
 
   const deleteDayDialog = dayToDelete ? (
@@ -209,7 +196,7 @@ export function PlanPageView() {
           schedules={sortedSchedules}
           isLoading={showInitialLoading}
           isError={isLoadingError}
-          menuDisabled={isCreatingSchedule || isDeletingSchedule}
+          menuDisabled={isDeletingSchedule}
           onRequestDeleteDay={handleDeleteScheduleDay}
         />
         {deleteDayDialog}
@@ -251,8 +238,7 @@ export function PlanPageView() {
         dateHeading={day.shortDateLabel}
         onRequestReorder={() => reorder.start(scheduleId)}
         onRequestDeleteSchedule={() => handleDeleteScheduleDay(dayIndex)}
-        onRequestInsertScheduleAfter={() => handleInsertScheduleAfter(dayIndex)}
-        isScheduleMenuDisabled={isCreatingSchedule || isDeletingSchedule}
+        isScheduleMenuDisabled={isDeletingSchedule}
       />,
     ];
   });

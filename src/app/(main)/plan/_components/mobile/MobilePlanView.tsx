@@ -3,13 +3,10 @@ import { PlanLoadingSkeleton } from "../PlanLoadingSkeleton";
 
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 
 import type { RoomSchedule } from "@/lib/api/rooms/schedules";
 import { formatMobileDayDate, formatMonthDayKo } from "@/lib/plan/mobilePlanFormat";
 import { planCopy } from "@/lib/plan/planCopy";
-import { dayNumberForInsertAfterDayIndex } from "@/lib/plan/scheduleMerge";
-import { useCreateRoomSchedule } from "@/hooks/useRooms";
 import { buildMapEditHref } from "@/lib/mobile-view";
 import { usePlanDayFilter } from "@/stores/mobile-plan-day-filter-store";
 
@@ -39,21 +36,6 @@ export function MobilePlanView({
   const [activeFilter, setFilter] = usePlanDayFilter(roomId, scheduleIds);
   const visibleSchedules = activeFilter === "all" ? schedules : schedules.filter((s) => s.scheduleId === activeFilter);
 
-  const { mutateAsync: createSchedule, isPending: isCreatingDay } = useCreateRoomSchedule();
-
-  async function insertDayAfter(dayIndex: number) {
-    try {
-      const created = await createSchedule({
-        roomId,
-        body: { dayNumber: dayNumberForInsertAfterDayIndex(dayIndex) },
-      });
-      setFilter(created.scheduleId);
-      toast.success("일차를 추가했어요.");
-    } catch (e) {
-      toast.error(e instanceof Error && e.message.trim() ? e.message : "일차를 추가하지 못했어요.");
-    }
-  }
-
   const addPlace = useMobileAddPlaceSearch({ roomId, backLabel: "일정으로 돌아가기" });
 
   let scheduleContent: ReactNode;
@@ -80,9 +62,8 @@ export function MobilePlanView({
           dayLabel={`${dayIndex + 1}일차`}
           dateLabel={formatMobileDayDate(schedule.date)}
           monthDayLabel={formatMonthDayKo(schedule.date)}
-          menuDisabled={menuDisabled || isCreatingDay}
+          menuDisabled={menuDisabled}
           onRequestReorder={() => router.push(buildMapEditHref(schedule.scheduleId))}
-          onRequestInsertDayAfter={() => void insertDayAfter(dayIndex)}
           onRequestDeleteDay={() => onRequestDeleteDay(dayIndex)}
           onRequestAddPlace={addPlace.open}
           recentlyAddedItemId={addPlace.recentlyAddedItemId}

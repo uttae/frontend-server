@@ -14,7 +14,6 @@ import {
   createBookmarkCategory,
   createRoomBookmarks,
   createRoom,
-  createRoomSchedule,
   deleteScheduleItem,
   updateScheduleItem,
   updateScheduleItemTravelMode,
@@ -38,7 +37,6 @@ import {
   type BookmarkCategory,
   type RoomBookmark,
   type RoomCreateRequest,
-  type RoomScheduleCreateRequest,
   type RoomScheduleItemUpdateRequest,
   type RoomUpdateRequest,
   transferHost,
@@ -184,20 +182,6 @@ export function useDeleteRoomSchedule() {
       const id = roomId.trim();
       if (!id.length) return;
 
-      await refreshRoomSchedules(queryClient, id);
-      await syncRoomDetailFromServer(queryClient, id);
-    },
-  });
-}
-
-export function useCreateRoomSchedule() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ roomId, body }: { roomId: string; body: RoomScheduleCreateRequest }) =>
-      createRoomSchedule(roomId, body),
-    onSuccess: async (_created, { roomId }) => {
-      const id = roomId.trim();
-      if (!id.length) return;
       await refreshRoomSchedules(queryClient, id);
       await syncRoomDetailFromServer(queryClient, id);
     },

@@ -13,7 +13,6 @@ type MobilePlanDaySectionProps = Readonly<{
   monthDayLabel: string;
   menuDisabled: boolean;
   onRequestReorder: () => void;
-  onRequestInsertDayAfter: () => void;
   onRequestDeleteDay: () => void;
   onRequestAddPlace: (scheduleId: number, anchor: InsertAnchor | null) => void;
   recentlyAddedItemId: number | null;
@@ -28,7 +27,6 @@ export function MobilePlanDaySection({
   monthDayLabel,
   menuDisabled,
   onRequestReorder,
-  onRequestInsertDayAfter,
   onRequestDeleteDay,
   onRequestAddPlace,
   recentlyAddedItemId,
@@ -43,7 +41,6 @@ export function MobilePlanDaySection({
           className="ml-auto text-icon-subtle hover:bg-transparent"
           disabled={menuDisabled}
           onRequestReorder={onRequestReorder}
-          onRequestInsertAfter={onRequestInsertDayAfter}
           onRequestDelete={onRequestDeleteDay}
         />
       </div>

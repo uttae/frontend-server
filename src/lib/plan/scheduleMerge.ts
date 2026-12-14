@@ -8,10 +8,6 @@ export function sortRoomSchedules<T extends { dayNumber: number }>(schedules: T[
   return [...schedules].sort((a, b) => a.dayNumber - b.dayNumber);
 }
 
-export function dayNumberForInsertAfterDayIndex(dayIndex: number): number {
-  return dayIndex + 2;
-}
-
 export function mergeSchedulesWithPlaces(schedules: RoomSchedule[]): PlanDayData[] {
   const sorted = sortRoomSchedules(schedules);
   return sorted.map((s, i) => ({

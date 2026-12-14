@@ -37,7 +37,6 @@ export { createRoom, deleteRoom, getRoomDetail, getRooms, regenerateInviteCode, 
 
 export type {
   RoomSchedule,
-  RoomScheduleCreateRequest,
   RoomScheduleWithItems,
   GetRoomSchedulesOptions,
 } from "./schedules";
@@ -54,7 +53,7 @@ export type {
   UpdateTravelModeRequest,
 } from "./schedule-items";
 
-export { createRoomSchedule, deleteRoomSchedule, getRoomSchedules } from "./schedules";
+export { deleteRoomSchedule, getRoomSchedules } from "./schedules";
 
 export {
   createScheduleItem,

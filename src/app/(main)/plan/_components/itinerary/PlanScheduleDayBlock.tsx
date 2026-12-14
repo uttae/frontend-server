@@ -12,7 +12,6 @@ type PlanScheduleDayBlockProps = {
   reorder?: PlanItineraryReorder;
   onRequestReorder?: () => void;
   onRequestDeleteSchedule?: () => void;
-  onRequestInsertScheduleAfter?: () => void;
   isScheduleMenuDisabled?: boolean;
 };
 
@@ -25,7 +24,6 @@ export function PlanScheduleDayBlock({
   reorder,
   onRequestReorder,
   onRequestDeleteSchedule,
-  onRequestInsertScheduleAfter,
   isScheduleMenuDisabled = false,
 }: PlanScheduleDayBlockProps) {
   return (
@@ -35,7 +33,6 @@ export function PlanScheduleDayBlock({
       itineraryScheduleId={scheduleId}
       onRequestReorder={onRequestReorder}
       onRequestDeleteSchedule={onRequestDeleteSchedule}
-      onRequestInsertScheduleAfter={onRequestInsertScheduleAfter}
       isScheduleMenuDisabled={isScheduleMenuDisabled}
     >
       <PlanItinerary roomId={roomId} scheduleId={scheduleId} reorder={reorder} />
