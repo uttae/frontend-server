@@ -5,16 +5,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PlanLoadingSkeleton } from "../PlanLoadingSkeleton";
 import { toast } from "sonner";
 
-import { useCreateScheduleItem, useScheduleItemMoveSavingDays, useSchedulePlanPlaces } from "@/hooks/useRooms";
+import { useCreateScheduleItem, useSchedulePlanPlaces } from "@/hooks/useRooms";
 import { AnalyticsEvents, trackAnalyticsEvent } from "@/lib/analytics/track";
 import { bucketItemCount } from "@/lib/analytics/context";
 import { usePrefetchScheduleRoutes } from "@/hooks/usePrefetchScheduleRoutes";
-import { usePlanItemDrag } from "@/hooks/usePlanItemDragController";
 import { useMapCenterStore } from "@/stores/map-center-store";
 import { schedulePlacesFingerprint } from "@/lib/plan/planTravelLocalStorage";
 import { scheduleIdsToRouteColors, sortedScheduleIdsForRouteColors } from "@/lib/plan/planRouteDayColors";
 import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
-import { cn } from "@/lib/utils";
 
 import type { PlanPlace } from "@/lib/plan/types";
 
@@ -22,7 +20,6 @@ import { planCopy } from "@/lib/plan/planCopy";
 import { PlanTravelTime } from "../travel-time/PlanTravelTime";
 import { AddFromBookmarkModal } from "./AddFromBookmarkModal";
 import { PlanAddPlaceControls } from "./PlanAddPlaceControls";
-import { PlanItineraryReorderRow } from "./PlanItineraryReorderRow";
 import { PlanPlaceCard } from "./PlanPlaceCard";
 import { PlanTravelSegment } from "./PlanTravelSegment";
 
@@ -58,8 +55,6 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
 
   const routesBatchSettled = usePrefetchScheduleRoutes(roomId, scheduleId, places, routeQueryEnabled);
 
-  const isSavingPlaceMove = useScheduleItemMoveSavingDays(roomId).includes(scheduleId);
-
   const existingItemIds = useMemo(
     () => new Set(places.map((p) => p.itemId).filter((id): id is number => typeof id === "number")),
     [places],
@@ -70,11 +65,6 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
   const [bookmarkModal, setBookmarkModal] = useState<{
     insertIndex?: number;
   } | null>(null);
-
-  const { dropZoneProps, isItemDragActive, reservePaddingBottom, getRowProps } = usePlanItemDrag().getListProps(
-    scheduleId,
-    places,
-  );
 
   useEffect(() => {
     if (activeInsertIndex === null) return;
@@ -125,7 +115,7 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
   const addControlsDisabled = isAdding;
 
   return (
-    <div {...dropZoneProps} className={cn(!isLoading && places.length === 0 && isItemDragActive && "min-h-12")}>
+    <div>
       {isLoading ? <PlanLoadingSkeleton places /> : null}
 
       {isError ? (
@@ -140,24 +130,20 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
         </p>
       ) : null}
 
-      <div
-        className="flex flex-col gap-0"
-        style={reservePaddingBottom > 0 ? { paddingBottom: reservePaddingBottom } : undefined}
-      >
+      <div className="flex flex-col gap-0">
         {places.map((place, index) => {
-          const { ref, style, placeCardDragProps } = getRowProps(index);
           const insertIndex = index + 1;
           const segmentActive = activeInsertIndex === insertIndex;
           const nextItemId = places[index + 1]?.itemId;
 
           return (
-            <PlanItineraryReorderRow key={place.id} rowRef={ref} style={style}>
+            <div key={place.id}>
               <PlanPlaceCard
                 place={place}
                 itineraryItemCount={places.length}
+                displayOrderIndex={index + 1}
                 orderBadgeColor={orderBadgeColor}
                 scheduleTimeEdit={{ roomId, scheduleId }}
-                {...placeCardDragProps}
               />
               {index < places.length - 1 && typeof place.itemId === "number" && typeof nextItemId === "number" ? (
                 <PlanTravelSegment
@@ -190,7 +176,6 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
                     routeQueryEnabled={
                       placesData !== undefined &&
                       !isFetchingPlaces &&
-                      !isSavingPlaceMove &&
                       routesBatchSettled &&
                       existingItemIds.has(place.itemId) &&
                       existingItemIds.has(nextItemId)
@@ -198,7 +183,7 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
                   />
                 </PlanTravelSegment>
               ) : null}
-            </PlanItineraryReorderRow>
+            </div>
           );
         })}
       </div>

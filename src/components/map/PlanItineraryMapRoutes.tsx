@@ -6,7 +6,7 @@ import { useMemo, type JSX } from "react";
 
 import { useMobileView } from "@/contexts/MobileViewContext";
 import { useSelectedPlace } from "@/contexts/SelectedPlaceContext";
-import { useRoomSchedules, useScheduleItemMoveSavingDays } from "@/hooks/useRooms";
+import { useRoomSchedules } from "@/hooks/useRooms";
 import {
   buildPlanItineraryRouteConnectorDotIcons,
   buildPlanItineraryRouteConnectorPaths,
@@ -99,8 +99,6 @@ export function PlanItineraryMapRoutes({
     })),
   });
 
-  const savingMoveScheduleIds = useScheduleItemMoveSavingDays(rid);
-
   const buckets = orderedScheduleIdsForQueries.map((_, idx) => placesQueries[idx]?.data ?? []);
   const segments = flattenPlanItinerarySegmentsFromPlaces(routesReady ? orderedScheduleIdsForQueries : [], buckets);
 
@@ -139,7 +137,7 @@ export function PlanItineraryMapRoutes({
           path: await decodeOrientedPlanItinerarySegmentPath(seg, route?.encodedPolyline),
         };
       },
-      enabled: rid.length > 0 && segments.length > 0 && !savingMoveScheduleIds.includes(seg.scheduleId),
+      enabled: rid.length > 0 && segments.length > 0,
       staleTime: Infinity,
       refetchOnMount: false,
       refetchOnWindowFocus: false,

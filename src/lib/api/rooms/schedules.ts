@@ -13,10 +13,6 @@ export type RoomScheduleCreateRequest = {
   dayNumber?: number;
 };
 
-export type RoomScheduleMoveRequest = {
-  targetDayNumber: number;
-};
-
 export async function createRoomSchedule(roomId: string, body: RoomScheduleCreateRequest): Promise<RoomSchedule> {
   return requestJson(
     apiUrl(`/rooms/${roomId}/schedules`),
@@ -56,17 +52,5 @@ export async function deleteRoomSchedule(roomId: string, scheduleId: number): Pr
     apiUrl(`/rooms/${roomId}/schedules/${scheduleId}`),
     { method: "DELETE" },
     { errorMessage: "일정 삭제 실패" },
-  );
-}
-
-export async function moveRoomSchedule(
-  roomId: string,
-  scheduleId: number,
-  body: RoomScheduleMoveRequest,
-): Promise<void> {
-  return requestVoid(
-    apiUrl(`/rooms/${roomId}/schedules/${scheduleId}/move`),
-    { method: "PATCH", ...jsonBody(body) },
-    { errorMessage: "일정 이동 실패" },
   );
 }

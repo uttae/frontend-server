@@ -16,8 +16,6 @@ import { MAIN_CARD_INNER_PADDING_X_CLASS } from "@/lib/layout-tokens";
 import { MainPageHeader } from "@/components/layout/MainPageHeader";
 import { ConfirmDialog } from "@/components/settings/ConfirmDialog";
 
-import { usePlanScheduleDayReorder } from "@/hooks/usePlanScheduleDayReorder";
-import { PlanItemDragProvider, usePlanItemDragController } from "@/hooks/usePlanItemDragController";
 import { planCopy } from "@/lib/plan/planCopy";
 import { useRoomDetail } from "@/hooks/useRoomDetail";
 import { bucketMemberCount, toAnalyticsRoomRole } from "@/lib/analytics/context";
@@ -58,13 +56,6 @@ export function PlanPageView() {
 
   const scheduleList = useMemo(() => schedules ?? [], [schedules]);
   const sortedSchedules = useMemo(() => sortRoomSchedules(scheduleList), [scheduleList]);
-
-  const { getSectionProps, listContainerProps, isMovePending } = usePlanScheduleDayReorder({
-    roomId,
-    schedules: sortedSchedules,
-  });
-
-  const planItemDrag = usePlanItemDragController(roomId);
 
   const scheduleExpansionSyncKey = useMemo(() => sortedSchedules.map((s) => s.scheduleId).join(","), [sortedSchedules]);
   const expansionRoomResetRevision = usePlanItineraryExpandedStore((s) => s.roomResetRevision);
@@ -150,7 +141,7 @@ export function PlanPageView() {
           schedules={sortedSchedules}
           isLoading={showInitialLoading}
           isError={isLoadingError}
-          menuDisabled={isCreatingSchedule || isDeletingSchedule || isMovePending}
+          menuDisabled={isCreatingSchedule || isDeletingSchedule}
           onRequestDeleteDay={handleDeleteScheduleDay}
         />
         {deleteDayDialog}
@@ -196,32 +187,25 @@ export function PlanPageView() {
           ) : null}
 
           {planDays.length > 0 ? (
-            <PlanItemDragProvider value={planItemDrag}>
-              <div className="space-y-2.5" {...listContainerProps}>
-                {planDays.map((day, dayIndex) => {
-                  const sectionProps = getSectionProps(dayIndex);
-
-                  return (
-                    <PlanScheduleDayBlock
-                      key={day.id}
-                      roomId={roomId}
-                      scheduleId={sortedSchedules[dayIndex]!.scheduleId}
-                      title={day.dayLabel}
-                      subtitle={day.dateLabel}
-                      dateHeading={day.shortDateLabel}
-                      onRequestDeleteSchedule={
-                        sortedSchedules[dayIndex] ? () => handleDeleteScheduleDay(dayIndex) : undefined
-                      }
-                      onRequestInsertScheduleAfter={
-                        sortedSchedules[dayIndex] ? () => handleInsertScheduleAfter(dayIndex) : undefined
-                      }
-                      isScheduleMenuDisabled={isCreatingSchedule || isDeletingSchedule || isMovePending}
-                      {...sectionProps}
-                    />
-                  );
-                })}
-              </div>
-            </PlanItemDragProvider>
+            <div className="flex flex-col gap-2.5">
+              {planDays.map((day, dayIndex) => (
+                <PlanScheduleDayBlock
+                  key={day.id}
+                  roomId={roomId}
+                  scheduleId={sortedSchedules[dayIndex]!.scheduleId}
+                  title={day.dayLabel}
+                  subtitle={day.dateLabel}
+                  dateHeading={day.shortDateLabel}
+                  onRequestDeleteSchedule={
+                    sortedSchedules[dayIndex] ? () => handleDeleteScheduleDay(dayIndex) : undefined
+                  }
+                  onRequestInsertScheduleAfter={
+                    sortedSchedules[dayIndex] ? () => handleInsertScheduleAfter(dayIndex) : undefined
+                  }
+                  isScheduleMenuDisabled={isCreatingSchedule || isDeletingSchedule}
+                />
+              ))}
+            </div>
           ) : null}
         </div>
       </div>

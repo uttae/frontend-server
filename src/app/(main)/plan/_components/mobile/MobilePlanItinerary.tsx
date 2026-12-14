@@ -9,7 +9,7 @@ import { PlusIcon } from "@/assets/icons";
 import { DashedPlaceholderBox } from "@/components/mobile/DashedPlaceholderBox";
 import { useExpenseContext } from "@/components/expenses/ExpenseProvider";
 import { usePrefetchScheduleRoutes } from "@/hooks/usePrefetchScheduleRoutes";
-import { useRoomSchedules, useScheduleItemMoveSavingDays, useSchedulePlanPlaces } from "@/hooks/useRooms";
+import { useRoomSchedules, useSchedulePlanPlaces } from "@/hooks/useRooms";
 import { expensesInScope } from "@/lib/expenses/expense-scope";
 import { buildMapRouteHref } from "@/lib/mobile-view";
 import type { InsertAnchor } from "@/lib/plan/insertPosition";
@@ -19,14 +19,12 @@ import { schedulePlacesFingerprint } from "@/lib/plan/planTravelLocalStorage";
 import { scheduleIdsToRouteColors, sortedScheduleIdsForRouteColors } from "@/lib/plan/planRouteDayColors";
 import { sortRoomSchedules } from "@/lib/plan/scheduleMerge";
 import type { PlanPlace } from "@/lib/plan/types";
-import { cn } from "@/lib/utils";
 import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
 
 import { PlanTravelTime } from "../travel-time/PlanTravelTime";
 import { TravelRouteRail } from "../travel-time/TravelRouteRail";
 import { MobilePlanPlaceCard } from "./MobilePlanPlaceCard";
 import { MobilePlanPlaceSheets, openPlaceExpenses, type MobilePlanPlaceSheet } from "./MobilePlanPlaceSheets";
-import { useMobilePlanDrag } from "./mobilePlanDrag";
 
 const EMPTY_PLACES: PlanPlace[] = [];
 
@@ -52,11 +50,6 @@ export function MobilePlanItinerary({
   const { data: schedules } = useRoomSchedules(roomId);
   const { data, isLoading, isFetching, isError } = useSchedulePlanPlaces(roomId, scheduleId);
   const places = data ?? EMPTY_PLACES;
-  const drag = useMobilePlanDrag();
-  const { editing, registerPlaces } = drag;
-  useEffect(() => {
-    registerPlaces(scheduleId, places);
-  }, [places, registerPlaces, scheduleId]);
 
   const visibleByScheduleId = usePlanScheduleRouteVisibilityStore((s) => s.visibleByScheduleId);
   const badgeColor = useMemo(
@@ -71,7 +64,6 @@ export function MobilePlanItinerary({
     places,
     !isLoading && !isFetching && !isError && places.length >= 2 && scheduleFingerprint.length > 0,
   );
-  const isSavingPlaceMove = useScheduleItemMoveSavingDays(roomId).includes(scheduleId);
   const existingItemIds = useMemo(
     () => new Set(places.map((p) => p.itemId).filter((id): id is number => typeof id === "number")),
     [places],
@@ -107,25 +99,16 @@ export function MobilePlanItinerary({
     <div className="flex flex-col">
       <PlanPlaceStatus isLoading={isLoading} isError={isError} />
 
-      <div
-        ref={(el) => {
-          listRef.current = el;
-          drag.registerList(scheduleId, el);
-        }}
-        className={editing ? "flex flex-col gap-2" : "flex flex-col"}
-      >
+      <div ref={listRef} className="flex flex-col">
         {places.length === 0 && !isLoading && !isError ? (
-          <EmptyDayDropZone active={drag.dropTargetScheduleId === scheduleId} />
+          <DashedPlaceholderBox className="h-14 text-body-s-regular text-text-subtle">
+            {planCopy.placesEmpty}
+          </DashedPlaceholderBox>
         ) : null}
         {places.map((place, index) => {
           const next = places[index + 1];
           return (
-            <div
-              key={place.id}
-              data-plan-item-id={place.itemId}
-              ref={(el) => drag.registerRow(scheduleId, index, el)}
-              style={drag.rowStyle(scheduleId, index, places)}
-            >
+            <div key={place.id} data-plan-item-id={place.itemId}>
               <MobilePlanPlaceCard
                 place={place}
                 orderNumber={index + 1}
@@ -137,18 +120,14 @@ export function MobilePlanItinerary({
                 onOpenExpenses={() => openPlaceExpenses(expenses, scheduleId, place)}
                 onEditMemo={() => setSheet({ kind: "memo", place })}
                 onEditTime={() => setSheet({ kind: "time", place })}
-                editing={editing}
-                dragDisabled={typeof place.itemId !== "number"}
-                onHandlePointerDown={(e) => drag.startDrag(scheduleId, index, e)}
               />
               <PlaceTravelSegment
                 place={place}
                 next={next}
-                editing={editing}
                 roomId={roomId}
                 scheduleId={scheduleId}
                 scheduleFingerprint={scheduleFingerprint}
-                routesReady={data !== undefined && !isFetching && !isSavingPlaceMove && routesBatchSettled}
+                routesReady={data !== undefined && !isFetching && routesBatchSettled}
                 existingItemIds={existingItemIds}
               />
             </div>
@@ -181,7 +160,7 @@ export function MobilePlanItinerary({
         monthDayLabel={monthDayLabel}
         sheet={sheet}
         onChangeSheet={setSheet}
-        canInsert={!editing}
+        canInsert
         onInsertFromSearch={(anchor) => onRequestAddPlace(anchor)}
         onPlaceAdded={onPlaceAdded}
       />
@@ -192,7 +171,6 @@ export function MobilePlanItinerary({
 function PlaceTravelSegment({
   place,
   next,
-  editing,
   roomId,
   scheduleId,
   scheduleFingerprint,
@@ -201,14 +179,13 @@ function PlaceTravelSegment({
 }: Readonly<{
   place: PlanPlace;
   next?: PlanPlace;
-  editing: boolean;
   roomId: string;
   scheduleId: number;
   scheduleFingerprint: string;
   routesReady: boolean;
   existingItemIds: ReadonlySet<number>;
 }>) {
-  if (editing || !next) return null;
+  if (!next) return null;
   if (typeof place.itemId !== "number" || typeof next.itemId !== "number") {
     return <div className="h-2" />;
   }
@@ -242,16 +219,5 @@ function PlanPlaceStatus({ isLoading, isError }: Readonly<{ isLoading: boolean; 
         <p className="py-4 text-center text-body-s-regular text-status-negative">장소 목록을 불러오지 못했어요.</p>
       ) : null}
     </>
-  );
-}
-
-function EmptyDayDropZone({ active }: Readonly<{ active: boolean }>) {
-  return (
-    <DashedPlaceholderBox
-      active={active}
-      className={cn("h-14 text-body-s-regular", active ? "text-primary" : "text-text-subtle")}
-    >
-      {active ? "여기에 놓기" : planCopy.placesEmpty}
-    </DashedPlaceholderBox>
   );
 }

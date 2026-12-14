@@ -57,7 +57,6 @@ export function MobileRoutePlaceCard({
       onOpenExpenses={onOpenExpenses}
       onEditMemo={onEditMemo}
       onEditTime={onEditTime}
-      editing={false}
       addWhenEmpty={{ time: true, expense: canAddExpense, memo: true }}
       className={expanded ? undefined : "h-full"}
       articleClassName={expanded ? "rounded-none border-0 bg-transparent" : undefined}

@@ -1,7 +1,7 @@
 "use client";
 import { PlanLoadingSkeleton } from "../PlanLoadingSkeleton";
 
-import { useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import type { RoomSchedule } from "@/lib/api/rooms/schedules";
@@ -13,7 +13,6 @@ import { Chip } from "@/components/ui/chip";
 import { useMobilePlanDayFilterStore, type MobilePlanDayFilter } from "@/stores/mobile-plan-day-filter-store";
 
 import { MobilePlanDaySection } from "./MobilePlanDaySection";
-import { MobilePlanDragProvider, useMobilePlanDragController } from "./mobilePlanDrag";
 import { useMobileAddPlaceSearch } from "./useMobileAddPlaceSearch";
 
 type MobilePlanViewProps = Readonly<{
@@ -38,15 +37,6 @@ export function MobilePlanView({
   const setFilter = (next: MobilePlanDayFilter) => setRoomFilter(roomId, next);
   const activeFilter = filter !== "all" && !schedules.some((s) => s.scheduleId === filter) ? "all" : filter;
   const visibleSchedules = activeFilter === "all" ? schedules : schedules.filter((s) => s.scheduleId === activeFilter);
-
-  const [editing, setEditing] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const dragController = useMobilePlanDragController({ roomId, editing, scrollRef });
-
-  function finishEditing() {
-    setEditing(false);
-    toast.success("변경사항이 저장되었습니다.");
-  }
 
   const { mutateAsync: createSchedule, isPending: isCreatingDay } = useCreateRoomSchedule();
 
@@ -95,9 +85,6 @@ export function MobilePlanView({
           dateLabel={formatMobileDayDate(schedule.date)}
           monthDayLabel={formatMonthDayKo(schedule.date)}
           menuDisabled={menuDisabled || isCreatingDay}
-          editing={editing}
-          onStartEditing={() => setEditing(true)}
-          onFinishEditing={finishEditing}
           onRequestInsertDayAfter={() => void insertDayAfter(dayIndex)}
           onRequestDeleteDay={() => onRequestDeleteDay(dayIndex)}
           onRequestAddPlace={addPlace.open}
@@ -109,30 +96,26 @@ export function MobilePlanView({
   }
 
   return (
-    <MobilePlanDragProvider value={dragController}>
-      <div className="flex min-h-0 flex-1 flex-col bg-fill">
-        <nav
-          aria-label="일차 선택"
-          className="flex shrink-0 gap-2.5 overflow-x-auto border-b border-border bg-fill-subtle p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {tabs.map(({ key, label }) => (
-            <Chip
-              key={key}
-              variant="outline"
-              size="md"
-              render={<button type="button" onClick={() => setFilter(key)} aria-pressed={activeFilter === key} />}
-            >
-              {label}
-            </Chip>
-          ))}
-        </nav>
+    <div className="flex min-h-0 flex-1 flex-col bg-fill">
+      <nav
+        aria-label="일차 선택"
+        className="flex shrink-0 gap-2.5 overflow-x-auto border-b border-border bg-fill-subtle p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {tabs.map(({ key, label }) => (
+          <Chip
+            key={key}
+            variant="outline"
+            size="md"
+            render={<button type="button" onClick={() => setFilter(key)} aria-pressed={activeFilter === key} />}
+          >
+            {label}
+          </Chip>
+        ))}
+      </nav>
 
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          {scheduleContent}
-        </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{scheduleContent}</div>
 
-        {addPlace.screen}
-      </div>
-    </MobilePlanDragProvider>
+      {addPlace.screen}
+    </div>
   );
 }

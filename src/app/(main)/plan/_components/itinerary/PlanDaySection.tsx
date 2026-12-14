@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDownIcon, MenuDotHorizontalIcon, PlusIcon, SectionGrapIcon, TrashIcon } from "@/assets/icons";
+import { ChevronDownIcon, MenuDotHorizontalIcon, PlusIcon, TrashIcon } from "@/assets/icons";
 import { ExpenseIcon } from "@/components/icons/ExpenseIcon";
 import {
   DropdownMenu,
@@ -13,14 +13,7 @@ import { usePlanItineraryExpandedStore } from "@/stores/plan-itinerary-expanded-
 import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
 import { cn } from "@/lib/utils";
 import { useCallback, useId, useState } from "react";
-import type { CSSProperties, DragEvent, ReactNode, Ref, SyntheticEvent } from "react";
-
-export type PlanDaySectionDragHandleProps = {
-  dragDisabled?: boolean;
-  isDragging?: boolean;
-  onDragStart?: (e: DragEvent<Element>) => void;
-  onDragEnd?: () => void;
-};
+import type { ReactNode, SyntheticEvent } from "react";
 
 export type PlanDaySectionProps = {
   title: string;
@@ -35,17 +28,6 @@ export type PlanDaySectionProps = {
   onRequestInsertScheduleAfter?: () => void;
   isDeleteScheduleDisabled?: boolean;
   isScheduleMenuDisabled?: boolean;
-  sectionRef?: Ref<HTMLElement>;
-  sectionStyle?: CSSProperties;
-  dragHandleProps?: PlanDaySectionDragHandleProps;
-  crossDayDrop?: {
-    props?: {
-      onDragOver: (e: DragEvent<Element>) => void;
-      onDragLeave: (e: DragEvent<Element>) => void;
-      onDrop: (e: DragEvent<Element>) => void;
-    };
-    isTarget: boolean;
-  };
 };
 
 const stopPropagation = (event: SyntheticEvent) => event.stopPropagation();
@@ -69,10 +51,6 @@ export function PlanDaySection({
   onRequestInsertScheduleAfter,
   isDeleteScheduleDisabled = false,
   isScheduleMenuDisabled = false,
-  sectionRef,
-  sectionStyle,
-  dragHandleProps,
-  crossDayDrop,
 }: PlanDaySectionProps) {
   const panelId = useId();
 
@@ -107,9 +85,6 @@ export function PlanDaySection({
     }
   }, [trackedSid, expanded, setScheduleExpanded]);
 
-  const dragDisabled = dragHandleProps?.dragDisabled ?? true;
-  const isDragging = dragHandleProps?.isDragging ?? false;
-
   const showScheduleMenu =
     onRequestAddExpense != null || onRequestDeleteSchedule != null || onRequestInsertScheduleAfter != null;
 
@@ -117,41 +92,11 @@ export function PlanDaySection({
 
   return (
     <section
-      ref={sectionRef}
-      style={sectionStyle}
-      {...crossDayDrop?.props}
-      className={cn(
-        "flex flex-col gap-4 rounded-[12px] bg-fill px-4 pb-4",
-        isDragging && "ring-4 ring-inset ring-primary/45",
-        crossDayDrop?.isTarget && "ring-3 ring-inset ring-primary/50",
-      )}
+      className="flex flex-col gap-4 rounded-[12px] bg-fill px-4 pb-4"
       aria-label={subtitle ? `${title} ${subtitle}` : title}
     >
       <div className="flex flex-col">
         <div className="flex items-center gap-1 py-5">
-          {dragHandleProps ? (
-            <div
-              role="button"
-              tabIndex={dragDisabled ? -1 : 0}
-              aria-label="일차 순서 변경"
-              draggable={!dragDisabled}
-              onDragStart={dragDisabled ? undefined : dragHandleProps.onDragStart}
-              onDragEnd={dragDisabled ? undefined : dragHandleProps.onDragEnd}
-              onClick={(e) => e.stopPropagation()}
-              onKeyDown={(e) => {
-                if (dragDisabled) return;
-                if (e.key === " " || e.key === "Enter") e.preventDefault();
-              }}
-              className={cn(
-                "-m-1 flex shrink-0 touch-none select-none rounded-md p-1 text-icon",
-                dragDisabled
-                  ? "cursor-not-allowed opacity-40"
-                  : "cursor-grab active:cursor-grabbing hover:bg-fill-strong",
-              )}
-            >
-              <SectionGrapIcon size={20} />
-            </div>
-          ) : null}
           <button
             type="button"
             id={`${panelId}-trigger`}

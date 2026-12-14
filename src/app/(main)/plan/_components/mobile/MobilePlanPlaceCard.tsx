@@ -1,15 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
-import {
-  ChevronDownIcon,
-  CoinIcon,
-  MemoIcon,
-  MenuDotHorizontalIcon,
-  MenuHamburgerIcon,
-  TimeClockIcon,
-} from "@/assets/icons";
+import { ChevronDownIcon, CoinIcon, MemoIcon, MenuDotHorizontalIcon, TimeClockIcon } from "@/assets/icons";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
 import { formatScheduleTimeRange } from "@/lib/plan/scheduleTime";
 import type { PlanPlace } from "@/lib/plan/types";
@@ -28,9 +21,6 @@ type MobilePlanPlaceCardProps = Readonly<{
   onOpenExpenses: () => void;
   onEditMemo: () => void;
   onEditTime: () => void;
-  editing: boolean;
-  dragDisabled?: boolean;
-  onHandlePointerDown?: (e: ReactPointerEvent<HTMLButtonElement>) => void;
   className?: string;
   articleClassName?: string;
   addWhenEmpty?: { time: boolean; expense: boolean; memo: boolean };
@@ -52,9 +42,6 @@ export function MobilePlanPlaceCard({
   onOpenExpenses,
   onEditMemo,
   onEditTime,
-  editing,
-  dragDisabled = false,
-  onHandlePointerDown,
   className,
   articleClassName,
   addWhenEmpty,
@@ -116,18 +103,6 @@ export function MobilePlanPlaceCard({
 
         <PlaceMemo place={place} addWhenEmpty={addWhenEmpty} onEditMemo={onEditMemo} />
       </article>
-
-      {editing ? (
-        <button
-          type="button"
-          aria-label={`${place.title} 순서 변경`}
-          disabled={dragDisabled}
-          onPointerDown={onHandlePointerDown}
-          className="flex w-10 shrink-0 cursor-grab touch-none select-none items-center justify-center text-icon-subtle active:cursor-grabbing disabled:opacity-40"
-        >
-          <MenuHamburgerIcon />
-        </button>
-      ) : null}
     </div>
   );
 }

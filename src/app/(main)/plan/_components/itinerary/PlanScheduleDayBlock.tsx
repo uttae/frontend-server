@@ -3,12 +3,7 @@
 import { CoinIcon } from "@/assets/icons";
 import { ExpenseEntryButton, useExpenseContext } from "@/components/expenses/ExpenseProvider";
 
-import type { CSSProperties, Ref } from "react";
-
-import { usePlanItemDrag } from "@/hooks/usePlanItemDragController";
-import { useSchedulePlanPlaces } from "@/hooks/useRooms";
-
-import { PlanDaySection, type PlanDaySectionDragHandleProps } from "./PlanDaySection";
+import { PlanDaySection } from "./PlanDaySection";
 import { PlanItinerary } from "./PlanItinerary";
 
 type PlanScheduleDayBlockProps = {
@@ -20,9 +15,6 @@ type PlanScheduleDayBlockProps = {
   onRequestDeleteSchedule?: () => void;
   onRequestInsertScheduleAfter?: () => void;
   isScheduleMenuDisabled?: boolean;
-  sectionRef?: Ref<HTMLElement>;
-  sectionStyle?: CSSProperties;
-  dragHandleProps?: PlanDaySectionDragHandleProps;
 };
 
 export function PlanScheduleDayBlock({
@@ -34,13 +26,8 @@ export function PlanScheduleDayBlock({
   onRequestDeleteSchedule,
   onRequestInsertScheduleAfter,
   isScheduleMenuDisabled = false,
-  sectionRef,
-  sectionStyle,
-  dragHandleProps,
 }: PlanScheduleDayBlockProps) {
   const expenses = useExpenseContext();
-  const { data: placesData } = useSchedulePlanPlaces(roomId, scheduleId);
-  const crossDayDrop = usePlanItemDrag().getSectionDrop(scheduleId, placesData);
 
   return (
     <PlanDaySection
@@ -63,10 +50,6 @@ export function PlanScheduleDayBlock({
       onRequestDeleteSchedule={onRequestDeleteSchedule}
       onRequestInsertScheduleAfter={onRequestInsertScheduleAfter}
       isScheduleMenuDisabled={isScheduleMenuDisabled}
-      sectionRef={sectionRef}
-      sectionStyle={sectionStyle}
-      dragHandleProps={dragHandleProps}
-      crossDayDrop={crossDayDrop}
     >
       <PlanItinerary roomId={roomId} scheduleId={scheduleId} />
     </PlanDaySection>

@@ -10,12 +10,6 @@ import { cn } from "@/lib/utils";
 
 import { menuPointerBoundary } from "./PlanDaySection";
 
-export const PLAN_PLACE_CARD_INTERACTIVE_SELECTOR = "textarea, input, select, button, a, [data-plan-card-no-drag]";
-
-export function isPlanPlaceCardInteractiveTarget(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && Boolean(target.closest(PLAN_PLACE_CARD_INTERACTIVE_SELECTOR));
-}
-
 export function PlanOrderIndexBadge({
   orderIndex,
   backgroundColorHex,

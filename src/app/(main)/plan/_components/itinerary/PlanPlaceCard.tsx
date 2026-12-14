@@ -2,7 +2,6 @@
 
 import { ExpenseEntryButton } from "@/components/expenses/ExpenseProvider";
 
-import type { DragEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 
@@ -31,21 +30,17 @@ import {
 
 import { PlanItemMemoEditor, PlanItemMemoReadOnly } from "./PlanItemMemoForm";
 import { PlanItemTimeEditor } from "./PlanItemTimeForm";
-import { isPlanPlaceCardInteractiveTarget, PlanOrderIndexBadge, PlanPlaceCardMenu } from "./PlanPlaceCardParts";
+import { PlanOrderIndexBadge, PlanPlaceCardMenu } from "./PlanPlaceCardParts";
 
 export type PlanPlaceCardProps = {
   place: PlanPlace;
   itineraryItemCount: number;
   displayOrderIndex: number;
   orderBadgeColor?: string;
-  isDragging: boolean;
-  dragDisabled?: boolean;
   scheduleTimeEdit?: {
     roomId: string;
     scheduleId: number;
   };
-  onDragStart: (e: DragEvent<Element>) => void;
-  onDragEnd: (e: DragEvent<Element>) => void;
 };
 
 function stopCardActivation(e: React.SyntheticEvent) {
@@ -57,11 +52,7 @@ export function PlanPlaceCard({
   itineraryItemCount,
   displayOrderIndex,
   orderBadgeColor,
-  isDragging,
-  dragDisabled = false,
   scheduleTimeEdit,
-  onDragStart,
-  onDragEnd,
 }: PlanPlaceCardProps) {
   const { setSelectedPlace } = useSelectedPlace();
   const focusPlace = usePlanMapFocusStore((s) => s.focusPlace);
@@ -90,8 +81,6 @@ export function PlanPlaceCard({
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     articleRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
   }, [focusSeqToReveal]);
-  const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
-  const blockCardDragRef = useRef(false);
   const [thumbnailRef, thumbnailInViewport] = useInViewport<HTMLElement>();
   const { resolvedPhotoUrl, photoLoading } = usePlanPlaceCardPhoto(place, {
     enabled: thumbnailInViewport,
@@ -143,41 +132,9 @@ export function PlanPlaceCard({
     }
   }, [scheduleTimeEdit, place.itemId, updateScheduleItemMutate]);
 
-  const handlePointerDownCapture = useCallback((e: React.PointerEvent) => {
-    blockCardDragRef.current = isPlanPlaceCardInteractiveTarget(e.target);
-    if (blockCardDragRef.current) return;
-    pointerDownRef.current = { x: e.clientX, y: e.clientY };
-  }, []);
-
-  const handleDragStart = useCallback(
-    (e: DragEvent<Element>) => {
-      if (blockCardDragRef.current) {
-        blockCardDragRef.current = false;
-        e.preventDefault();
-        return;
-      }
-      onDragStart(e);
-    },
-    [onDragStart],
-  );
-
-  const handleDragEnd = useCallback(
-    (e: DragEvent<Element>) => {
-      blockCardDragRef.current = false;
-      onDragEnd(e);
-    },
-    [onDragEnd],
-  );
-
   const handleCardClick = useCallback(
     (e: React.MouseEvent) => {
       if (e.button !== 0) return;
-      const start = pointerDownRef.current;
-      pointerDownRef.current = null;
-      if (start) {
-        const moved = Math.abs(e.clientX - start.x) + Math.abs(e.clientY - start.y);
-        if (moved > 12) return;
-      }
       if (!focusRoomId || focusScheduleId === null || typeof place.itemId !== "number") return;
       if (focused) {
         clearFocus();
@@ -208,7 +165,6 @@ export function PlanPlaceCard({
   const memoTrigger = canEditScheduleItem ? (
     <button
       type="button"
-      data-plan-card-no-drag
       onMouseDown={stopCardActivation}
       onClick={(e) => {
         stopCardActivation(e);
@@ -227,7 +183,6 @@ export function PlanPlaceCard({
   const timeTrigger = canEditScheduleItem ? (
     <button
       type="button"
-      data-plan-card-no-drag
       onMouseDown={stopCardActivation}
       onClick={(e) => {
         stopCardActivation(e);
@@ -247,19 +202,13 @@ export function PlanPlaceCard({
     <div className="flex w-full flex-col gap-2">
       <article
         ref={articleRef}
-        draggable={!dragDisabled}
-        onPointerDownCapture={handlePointerDownCapture}
-        onDragStart={dragDisabled ? undefined : handleDragStart}
-        onDragEnd={dragDisabled ? undefined : handleDragEnd}
         onClick={handleCardClick}
         aria-current={focused || undefined}
         className={cn(
-          "w-full select-none transition-colors",
+          "w-full cursor-pointer transition-colors",
           PLAN_PLACE_CARD_TW.article,
           focused && "ring-1 ring-primary",
-          dragDisabled ? "cursor-default" : "cursor-grab active:cursor-grabbing",
         )}
-        aria-grabbed={isDragging}
       >
         <div className={PLAN_PLACE_CARD_TW.contents}>
           <div className={PLAN_PLACE_CARD_TW.placeInfo}>

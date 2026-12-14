@@ -1,10 +1,9 @@
-import { bucketItemCount } from "@/lib/analytics/context";
-import { AnalyticsEvents, trackAnalyticsEvent } from "@/lib/analytics/track";
+import { AnalyticsEvents } from "@/lib/analytics/track";
 import { trackRoomMutation } from "@/lib/analytics/room-mutation";
 import { beginExpenseRoomAdmission } from "@/lib/expenses/expense-recovery";
 import { joinStatusForWaitingUi } from "@/lib/join-room-workflow";
 import { invalidateExpenses, expenseKeys } from "@/lib/expenses/expense-queries";
-import { queryOptions, useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 
 import { useStompContext } from "@/contexts/StompContext";
@@ -16,8 +15,6 @@ import {
   createRoom,
   createRoomSchedule,
   deleteScheduleItem,
-  reorderScheduleItem,
-  moveScheduleItemToSchedule,
   updateScheduleItem,
   updateScheduleItemTravelMode,
   deleteRoomBookmark,
@@ -34,15 +31,12 @@ import {
   joinRoom,
   kickMember,
   leaveRoom,
-  moveRoomSchedule,
   regenerateInviteCode,
   rejectJoinRequest,
   type BookmarkCategory,
   type RoomBookmark,
   type RoomCreateRequest,
   type RoomScheduleCreateRequest,
-  type RoomScheduleWithItems,
-  type ReorderScheduleItemRequest,
   type RoomScheduleItemUpdateRequest,
   type RoomUpdateRequest,
   transferHost,
@@ -59,12 +53,6 @@ import {
   removeScheduleItemFromPlanPlacesCache,
   schedulePlanPlacesQueryOptions,
 } from "@/lib/plan/scheduleItemPlaces";
-import {
-  insertPlanPlace,
-  movePlanPlaceWithinDay,
-  moveRoomScheduleToDay,
-  removePlanPlace,
-} from "@/lib/plan/planListMove";
 import { appendBookmarkCategoryToCache, appendRoomBookmarksToCache } from "@/lib/bookmarks/bookmark-cache-patch";
 import { invalidateRoomBookmarkLists } from "@/lib/bookmarks-invalidation";
 import {
@@ -213,139 +201,6 @@ export function useCreateRoomSchedule() {
   });
 }
 
-const ROOM_SCHEDULE_MOVE_MUTATION_KEY = ["room-schedule-move"] as const;
-
-export function useMoveRoomSchedule() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: ROOM_SCHEDULE_MOVE_MUTATION_KEY,
-    mutationFn: ({
-      roomId,
-      scheduleId,
-      targetDayNumber,
-    }: {
-      roomId: string;
-      scheduleId: number;
-      targetDayNumber: number;
-    }) => moveRoomSchedule(roomId, scheduleId, { targetDayNumber }),
-    onMutate: async ({ roomId, scheduleId, targetDayNumber }) => {
-      const key = roomSchedulesQueryKey(roomId.trim());
-      await queryClient.cancelQueries({ queryKey: key, exact: true });
-      const previous = queryClient.getQueryData<RoomScheduleWithItems[]>(key);
-      queryClient.setQueryData<RoomScheduleWithItems[]>(
-        key,
-        (old) => old && moveRoomScheduleToDay(old, scheduleId, targetDayNumber),
-      );
-      return { previous };
-    },
-    onError: (_error, { roomId }, context) => {
-      queryClient.setQueryData(roomSchedulesQueryKey(roomId.trim()), context?.previous);
-    },
-    onSuccess: async (_data, { roomId }) => {
-      const id = roomId.trim();
-      if (!id.length) return;
-      await invalidateExpenses(queryClient, id);
-    },
-    onSettled: (_data, _error, { roomId }) => {
-      if (queryClient.isMutating({ mutationKey: ROOM_SCHEDULE_MOVE_MUTATION_KEY }) <= 1) {
-        void queryClient.invalidateQueries({
-          queryKey: roomSchedulesQueryKey(roomId.trim()),
-          exact: true,
-        });
-      }
-    },
-  });
-}
-
-const SCHEDULE_ITEM_MOVE_MUTATION_KEY = ["schedule-item-move"] as const;
-
-function scheduleIdsOfItemMove(variables: unknown, roomId: string): number[] {
-  if (typeof variables !== "object" || variables === null) return [];
-  if (!("roomId" in variables) || typeof variables.roomId !== "string") return [];
-  if (variables.roomId.trim() !== roomId) return [];
-  const ids: unknown[] = [];
-  if ("scheduleId" in variables) ids.push(variables.scheduleId);
-  if ("sourceScheduleId" in variables) ids.push(variables.sourceScheduleId);
-  if ("targetScheduleId" in variables) ids.push(variables.targetScheduleId);
-  return ids.filter((id): id is number => typeof id === "number");
-}
-
-function isLastItemMoveOf(queryClient: ReturnType<typeof useQueryClient>, roomId: string, scheduleId: number): boolean {
-  const rid = roomId.trim();
-  return (
-    queryClient.isMutating({
-      mutationKey: SCHEDULE_ITEM_MOVE_MUTATION_KEY,
-      predicate: (mutation) => scheduleIdsOfItemMove(mutation.state.variables, rid).includes(scheduleId),
-    }) <= 1
-  );
-}
-
-export function useScheduleItemMoveSavingDays(roomId: string): number[] {
-  const rid = roomId.trim();
-  return useMutationState({
-    filters: { mutationKey: SCHEDULE_ITEM_MOVE_MUTATION_KEY, status: "pending" },
-    select: (mutation) => scheduleIdsOfItemMove(mutation.state.variables, rid),
-  }).flat();
-}
-
-export function useMoveScheduleItemToSchedule() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: SCHEDULE_ITEM_MOVE_MUTATION_KEY,
-    mutationFn: ({
-      roomId,
-      sourceScheduleId,
-      itemId,
-      targetScheduleId,
-      targetOrderIndex,
-    }: {
-      roomId: string;
-      sourceScheduleId: number;
-      itemId: number;
-      targetScheduleId: number;
-      targetOrderIndex: number;
-    }) => {
-      if (sourceScheduleId === targetScheduleId) {
-        throw new Error("같은 일차 안에서는 순서 변경만 가능해요.");
-      }
-      return moveScheduleItemToSchedule(roomId, sourceScheduleId, itemId, {
-        targetScheduleId,
-        targetOrderIndex,
-      });
-    },
-    onMutate: async ({ roomId, sourceScheduleId, itemId, targetScheduleId, targetOrderIndex }) => {
-      const rid = roomId.trim();
-      const sourceKey = scheduleItemsQueryKey(rid, sourceScheduleId);
-      const targetKey = scheduleItemsQueryKey(rid, targetScheduleId);
-      await Promise.all([
-        queryClient.cancelQueries({ queryKey: sourceKey, exact: true }),
-        queryClient.cancelQueries({ queryKey: targetKey, exact: true }),
-      ]);
-      const previousSource = queryClient.getQueryData<PlanPlace[]>(sourceKey);
-      const previousTarget = queryClient.getQueryData<PlanPlace[]>(targetKey);
-      const moved = previousSource?.find((p) => p.itemId === itemId);
-      if (moved) {
-        queryClient.setQueryData<PlanPlace[]>(sourceKey, (old) => old && removePlanPlace(old, itemId));
-        queryClient.setQueryData<PlanPlace[]>(targetKey, (old) => old && insertPlanPlace(old, moved, targetOrderIndex));
-      }
-      return { previousSource, previousTarget };
-    },
-    onError: (_error, { roomId, sourceScheduleId, targetScheduleId }, context) => {
-      const rid = roomId.trim();
-      queryClient.setQueryData(scheduleItemsQueryKey(rid, sourceScheduleId), context?.previousSource);
-      queryClient.setQueryData(scheduleItemsQueryKey(rid, targetScheduleId), context?.previousTarget);
-    },
-    onSuccess: (_moved, { roomId }) => invalidateExpenses(queryClient, roomId),
-    onSettled: (_moved, _error, { roomId, sourceScheduleId, targetScheduleId }) => {
-      for (const scheduleId of [sourceScheduleId, targetScheduleId]) {
-        if (isLastItemMoveOf(queryClient, roomId, scheduleId)) {
-          void invalidateDayPlacesAfterOwnChange(queryClient, roomId, scheduleId);
-        }
-      }
-    },
-  });
-}
-
 export function useSchedulePlanPlaces(roomId: string | null, scheduleId: number | null) {
   const rid = roomId?.trim() ?? "";
   const sid = scheduleId;
@@ -485,40 +340,6 @@ export function useDeleteScheduleItem() {
     },
     onSettled: (_data, _error, { roomId, scheduleId }) =>
       invalidateDayPlacesAfterOwnChange(queryClient, roomId, scheduleId),
-  });
-}
-
-export function useReorderScheduleItem() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: SCHEDULE_ITEM_MOVE_MUTATION_KEY,
-    mutationFn: (vars: { roomId: string; scheduleId: number; itemId: number; body: ReorderScheduleItemRequest }) =>
-      reorderScheduleItem(vars.roomId, vars.scheduleId, vars.itemId, vars.body),
-    onMutate: async ({ roomId, scheduleId, itemId, body }) => {
-      const key = scheduleItemsQueryKey(roomId.trim(), scheduleId);
-      await queryClient.cancelQueries({ queryKey: key, exact: true });
-      const previous = queryClient.getQueryData<PlanPlace[]>(key);
-      queryClient.setQueryData<PlanPlace[]>(
-        key,
-        (old) => old && movePlanPlaceWithinDay(old, itemId, body.newOrderIndex),
-      );
-      return { previous };
-    },
-    onError: (_error, { roomId, scheduleId }, context) => {
-      queryClient.setQueryData(scheduleItemsQueryKey(roomId.trim(), scheduleId), context?.previous);
-    },
-    onSuccess: (items, { roomId }) => {
-      trackAnalyticsEvent(AnalyticsEvents.reorderItinerary, {
-        room_id: roomId,
-        item_count_bucket: bucketItemCount(items.length),
-        method: "drag_drop",
-      });
-    },
-    onSettled: (_items, _error, { roomId, scheduleId }) => {
-      if (isLastItemMoveOf(queryClient, roomId, scheduleId)) {
-        void invalidateDayPlacesAfterOwnChange(queryClient, roomId, scheduleId);
-      }
-    },
   });
 }
 
