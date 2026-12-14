@@ -4,29 +4,31 @@ import { usePathname } from "next/navigation";
 import { useMobileView } from "@/contexts/MobileViewContext";
 import { useRoomSchedules } from "@/hooks/useRooms";
 import { isPlanPathname } from "@/lib/mobile-view";
+import { sortRoomSchedules } from "@/lib/plan/scheduleMerge";
 import { usePlanDayFilter } from "@/stores/mobile-plan-day-filter-store";
 import { usePlanMapFocusStore, type PlanMapFocus } from "@/stores/plan-map-focus-store";
 import { usePlanReorderDraftStore } from "@/stores/plan-reorder-draft-store";
-import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
 
 export type PlanItineraryMapDays = {
   scheduleIds: number[];
   chipScheduleId: number | null;
-  singleDay: boolean;
   webFocus: PlanMapFocus | null;
 };
 
 export function usePlanItineraryMapDays(
   roomId: string,
   routeDay: { scheduleId: number | null } | null,
+  routeVisible: boolean,
 ): PlanItineraryMapDays {
   const { data: roomSchedules } = useRoomSchedules(roomId || null);
-  const roomScheduleIds = useMemo(() => (roomSchedules ?? []).map((s) => s.scheduleId), [roomSchedules]);
+  const roomScheduleIds = useMemo(
+    () => sortRoomSchedules(roomSchedules ?? []).map((s) => s.scheduleId),
+    [roomSchedules],
+  );
   const [dayFilter] = usePlanDayFilter(roomId, roomScheduleIds);
   const onPlanScreen = isPlanPathname(usePathname());
   const reorderDraft = usePlanReorderDraftStore((s) => s.draftByRoomId[roomId]);
   const { isMobileDevice } = useMobileView();
-  const visibleByScheduleId = usePlanScheduleRouteVisibilityStore((s) => s.visibleByScheduleId);
 
   const inRouteView = routeDay !== null;
   const routeDayScheduleId = routeDay?.scheduleId ?? null;
@@ -42,20 +44,17 @@ export function usePlanItineraryMapDays(
 
   return useMemo(() => {
     const webFocusScheduleId = webFocus?.scheduleId ?? null;
-    const switchedOn = (id: number) => visibleByScheduleId[id] === true;
     const pickScheduleIds = (): number[] => {
       if (inRouteView) return routeDayScheduleId !== null ? [routeDayScheduleId] : [];
       if (webFocusScheduleId !== null) return [webFocusScheduleId];
-      if (chipScheduleId !== null) return switchedOn(chipScheduleId) ? [chipScheduleId] : [];
-      return Object.keys(visibleByScheduleId)
-        .map(Number)
-        .filter((id) => Number.isFinite(id) && switchedOn(id));
+      if (!routeVisible) return [];
+      if (chipScheduleId !== null) return [chipScheduleId];
+      return roomScheduleIds;
     };
     return {
-      scheduleIds: pickScheduleIds().sort((a, b) => a - b),
+      scheduleIds: pickScheduleIds(),
       chipScheduleId,
-      singleDay: inRouteView || webFocusScheduleId !== null || chipScheduleId !== null,
       webFocus,
     };
-  }, [chipScheduleId, inRouteView, routeDayScheduleId, visibleByScheduleId, webFocus]);
+  }, [chipScheduleId, inRouteView, roomScheduleIds, routeDayScheduleId, routeVisible, webFocus]);
 }

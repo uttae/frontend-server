@@ -30,7 +30,6 @@ export function PlanScheduleDayBlock({
     <PlanDaySection
       title={title}
       subtitle={dateHeading ?? subtitle}
-      itineraryScheduleId={scheduleId}
       onRequestReorder={onRequestReorder}
       onRequestDeleteSchedule={onRequestDeleteSchedule}
       isScheduleMenuDisabled={isScheduleMenuDisabled}

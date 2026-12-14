@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, type JSX } from "react";
 import { useMobileView } from "@/contexts/MobileViewContext";
 import { useSelectedPlace } from "@/contexts/SelectedPlaceContext";
 import { usePlanItineraryMapDays } from "@/hooks/usePlanItineraryMapDays";
+import { useScheduleRouteColors } from "@/hooks/useScheduleRouteColors";
 import { useRoomSchedules } from "@/hooks/useRooms";
 import {
   buildPlanItineraryRouteConnectorDotIcons,
@@ -22,12 +23,10 @@ import {
 } from "@/lib/plan/scheduleItemRoutePersistedQuery";
 import { schedulePlacesFingerprint } from "@/lib/plan/planTravelLocalStorage";
 import { schedulePlanPlacesQueryOptions } from "@/lib/plan/scheduleItemPlaces";
-import { scheduleIdsToRouteColors, sortedScheduleIdsForRouteColors } from "@/lib/plan/planRouteDayColors";
 import { filterVisiblePlanMapStops, type PlanMapStopForOffset } from "@/lib/plan/planItineraryMapMarkerOffset";
 import { flattenPlanItinerarySegmentsFromPlaces } from "@/lib/plan/planItineraryMapSegments";
 import type { PlanPlace } from "@/lib/plan/types";
 import { planItinerarySegmentMapPathQueryKey } from "@/lib/query-keys";
-import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
 import { usePlanMapFocusStore } from "@/stores/plan-map-focus-store";
 import { placesInDraftOrder, usePlanReorderDraftStore } from "@/stores/plan-reorder-draft-store";
 import { useSessionStore } from "@/stores/session-store";
@@ -46,8 +45,10 @@ export type PlanItineraryRouteDay = {
 
 export function PlanItineraryMapRoutes({
   routeDay,
+  routeVisible = true,
 }: {
   routeDay?: PlanItineraryRouteDay;
+  routeVisible?: boolean;
 } = {}) {
   const roomIdRaw = useSessionStore((s) => s.currentRoomId);
   const rid = typeof roomIdRaw === "string" ? roomIdRaw.trim() : "";
@@ -57,9 +58,8 @@ export function PlanItineraryMapRoutes({
   const {
     scheduleIds: drawnScheduleIds,
     chipScheduleId,
-    singleDay,
     webFocus,
-  } = usePlanItineraryMapDays(rid, routeDay ?? null);
+  } = usePlanItineraryMapDays(rid, routeDay ?? null, routeVisible);
 
   const { selectedPlace, setSelectedPlace } = useSelectedPlace();
   const { isMobileDevice } = useMobileView();
@@ -71,18 +71,17 @@ export function PlanItineraryMapRoutes({
       : null;
   const selectedNorm = selectedGid !== null && selectedGid !== webFocusNorm ? selectedGid : null;
 
-  const visibleByScheduleId = usePlanScheduleRouteVisibilityStore((s) => s.visibleByScheduleId);
-  const visibilityOrder = usePlanScheduleRouteVisibilityStore((s) => s.visibilityOrder);
   const routeDayScheduleId = routeDay?.scheduleId ?? null;
   const routesReady = routeDay?.routesReady ?? true;
 
   const routeDayColor = routeDay?.color ?? null;
+  const scheduleRouteColors = useScheduleRouteColors(rid || null);
   const routeColorByScheduleId = useMemo(
     () =>
       routeDayScheduleId !== null && routeDayColor
         ? new Map([[routeDayScheduleId, routeDayColor]])
-        : scheduleIdsToRouteColors(sortedScheduleIdsForRouteColors(visibleByScheduleId)),
-    [routeDayColor, routeDayScheduleId, visibleByScheduleId],
+        : scheduleRouteColors,
+    [routeDayColor, routeDayScheduleId, scheduleRouteColors],
   );
   const fallbackRouteStroke = "#f12d33";
 
@@ -217,8 +216,8 @@ export function PlanItineraryMapRoutes({
   }, [drawnScheduleIds, buckets, selectedNorm]);
 
   const visibleStops = useMemo(
-    () => filterVisiblePlanMapStops(stopsForOffset, singleDay ? drawnScheduleIds : visibilityOrder),
-    [singleDay, stopsForOffset, visibilityOrder, drawnScheduleIds],
+    () => filterVisiblePlanMapStops(stopsForOffset, drawnScheduleIds),
+    [stopsForOffset, drawnScheduleIds],
   );
 
   const placeByScheduleAndItemId = useMemo(() => {

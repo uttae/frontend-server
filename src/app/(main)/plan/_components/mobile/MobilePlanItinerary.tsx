@@ -9,14 +9,13 @@ import { PlusIcon } from "@/assets/icons";
 import { DashedPlaceholderBox } from "@/components/mobile/DashedPlaceholderBox";
 import { usePrefetchScheduleRoutes } from "@/hooks/usePrefetchScheduleRoutes";
 import { useRoomSchedules, useSchedulePlanPlaces } from "@/hooks/useRooms";
+import { useScheduleRouteColors } from "@/hooks/useScheduleRouteColors";
 import { buildMapRouteHref } from "@/lib/mobile-view";
 import { insertAnchorAfterItem, type InsertAnchor } from "@/lib/plan/insertPosition";
 import { planCopy } from "@/lib/plan/planCopy";
 import { schedulePlacesFingerprint } from "@/lib/plan/planTravelLocalStorage";
-import { scheduleIdsToRouteColors, sortedScheduleIdsForRouteColors } from "@/lib/plan/planRouteDayColors";
 import { sortRoomSchedules } from "@/lib/plan/scheduleMerge";
 import type { PlanPlace } from "@/lib/plan/types";
-import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
 
 import { PlanTravelTime } from "../travel-time/PlanTravelTime";
 import { TravelRouteRail } from "../travel-time/TravelRouteRail";
@@ -47,11 +46,7 @@ export function MobilePlanItinerary({
   const { data, isLoading, isFetching, isError } = useSchedulePlanPlaces(roomId, scheduleId);
   const places = data ?? EMPTY_PLACES;
 
-  const visibleByScheduleId = usePlanScheduleRouteVisibilityStore((s) => s.visibleByScheduleId);
-  const badgeColor = useMemo(
-    () => scheduleIdsToRouteColors(sortedScheduleIdsForRouteColors(visibleByScheduleId)).get(scheduleId) ?? "#f12d33",
-    [scheduleId, visibleByScheduleId],
-  );
+  const badgeColor = useScheduleRouteColors(roomId).get(scheduleId) ?? "#f12d33";
 
   const scheduleFingerprint = useMemo(() => schedulePlacesFingerprint(places), [places]);
   const routesBatchSettled = usePrefetchScheduleRoutes(

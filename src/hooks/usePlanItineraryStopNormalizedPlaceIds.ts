@@ -11,13 +11,13 @@ import { useSessionStore } from "@/stores/session-store";
 
 const EMPTY = new Set<string>();
 
-export function usePlanItineraryStopNormalizedPlaceIds(enabled: boolean): ReadonlySet<string> {
+export function usePlanItineraryStopNormalizedPlaceIds(enabled: boolean, routeVisible: boolean): ReadonlySet<string> {
   const roomIdRaw = useSessionStore((s) => s.currentRoomId);
   const rid = typeof roomIdRaw === "string" ? roomIdRaw.trim() : "";
   const queryClient = useQueryClient();
   const { isSuccess: schedulesHydrated } = useRoomSchedules(rid || null);
 
-  const { scheduleIds: drawnScheduleIds } = usePlanItineraryMapDays(rid, null);
+  const { scheduleIds: drawnScheduleIds } = usePlanItineraryMapDays(rid, null, routeVisible);
 
   const placesQueries = useQueries({
     queries: drawnScheduleIds.map((scheduleId) => ({

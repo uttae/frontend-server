@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Bookmark } from "lucide-react";
 import {
@@ -48,6 +48,7 @@ import { useRoomDetail } from "@/hooks/useRoomDetail";
 import { useRoomsList } from "@/hooks/useRooms";
 import { RouteIcon } from "@/assets/icons";
 import { MapPinIcon } from "@/components/icons";
+import { cn } from "@/lib/utils";
 import { MapPinWithPlaceName, MapPlaceName } from "@/components/map/MapPinWithPlaceName";
 import { MapBookmarkPins } from "./MapBookmarkPins";
 import { MAP_PIN_SELECTED_DISPLAY_SIZE_PX, mapPinBodyBorderProps } from "./map-pin-stroke";
@@ -354,6 +355,23 @@ function MapSearchResultPins() {
   );
 }
 
+function MapLayerToggle({
+  pressed,
+  ...props
+}: Readonly<{ pressed: boolean } & Pick<ComponentProps<"button">, "onClick" | "aria-label" | "title" | "children">>) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      className={cn(
+        "pointer-events-auto flex size-11.5 cursor-pointer items-center justify-center rounded-full shadow-md ring-2 ring-black/5 transition",
+        pressed ? "bg-primary text-white" : "bg-white text-dark-gray hover:bg-gray-50",
+      )}
+      {...props}
+    />
+  );
+}
+
 export default function TripMap({
   routeView,
   onOpenRouteView,
@@ -365,7 +383,8 @@ export default function TripMap({
 } = {}) {
   const pathname = usePathname();
   const isPlanPage = isPlanPath(pathname ?? "") || isMobileMapPathname(pathname ?? "");
-  const planStopPlaceIds = usePlanItineraryStopNormalizedPlaceIds(isPlanPage);
+  const [showRoute, setShowRoute] = useState(true);
+  const planStopPlaceIds = usePlanItineraryStopNormalizedPlaceIds(isPlanPage, showRoute);
 
   const { selectedPlace, setSelectedPlace } = useSelectedPlace();
   const { isMobileDevice } = useMobileView();
@@ -506,18 +525,14 @@ export default function TripMap({
   };
 
   const bookmarkToggle = (
-    <button
-      type="button"
+    <MapLayerToggle
+      pressed={showBookmarkPins}
       onClick={() => setShowBookmarkPins((v) => !v)}
-      aria-pressed={showBookmarkPins}
       aria-label={showBookmarkPins ? "북마크 장소 표시 끄기" : "북마크 장소 표시 켜기"}
       title="북마크 장소 표시"
-      className={`pointer-events-auto flex h-10 w-10 cursor-pointer items-center justify-center rounded-full shadow-md ring-2 ring-black/5 transition ${
-        showBookmarkPins ? "bg-primary text-white" : "bg-white text-dark-gray hover:bg-gray-50"
-      }`}
     >
       <Bookmark className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-    </button>
+    </MapLayerToggle>
   );
 
   return (
@@ -559,7 +574,7 @@ export default function TripMap({
               <RouteViewMarkers routeView={routeView} />
             ) : (
               <>
-                <PlanItineraryMapRoutes />
+                <PlanItineraryMapRoutes routeVisible={showRoute} />
                 <MapDiscoverPlaces
                   selectedCategoryId={selectedCategoryId}
                   rating={rating}
@@ -579,7 +594,12 @@ export default function TripMap({
 
             {routeView || isMobileDevice ? null : (
               <MapControl position={ControlPosition.RIGHT_BOTTOM}>
-                <div className="mr-6">{bookmarkToggle}</div>
+                <div className="mr-6 flex flex-col gap-3">
+                  <MapLayerToggle pressed={showRoute} onClick={() => setShowRoute((v) => !v)} aria-label="경로 보기">
+                    <RouteIcon size={20} />
+                  </MapLayerToggle>
+                  {bookmarkToggle}
+                </div>
               </MapControl>
             )}
           </GoogleMap>

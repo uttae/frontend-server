@@ -7,16 +7,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
 import { useState } from "react";
 import type { ReactNode, SyntheticEvent } from "react";
 
 export type PlanDaySectionProps = {
   title: string;
   subtitle?: string;
-  itineraryScheduleId?: number | null;
   children?: ReactNode;
   onRequestReorder?: () => void;
   onRequestDeleteSchedule?: () => void;
@@ -35,52 +32,27 @@ export const menuPointerBoundary = {
 export function PlanDaySection({
   title,
   subtitle,
-  itineraryScheduleId,
   children,
   onRequestReorder,
   onRequestDeleteSchedule,
   isDeleteScheduleDisabled = false,
   isScheduleMenuDisabled = false,
 }: PlanDaySectionProps) {
-  const trackedSid =
-    typeof itineraryScheduleId === "number" && Number.isFinite(itineraryScheduleId) ? itineraryScheduleId : undefined;
-
-  const routeVisible = usePlanScheduleRouteVisibilityStore((s) =>
-    trackedSid !== undefined ? (s.visibleByScheduleId[trackedSid] ?? true) : false,
-  );
-  const setRouteVisible = usePlanScheduleRouteVisibilityStore((s) => s.setRouteVisible);
-
   const showScheduleMenu = onRequestReorder != null || onRequestDeleteSchedule != null;
 
   return (
     <section className="flex flex-col gap-2.5" aria-label={subtitle ? `${title} ${subtitle}` : title}>
-      <div className="flex flex-col">
-        <div className="flex h-20 items-center gap-2 pl-3">
-          <h2 className="shrink-0 text-title-l text-text">{title}</h2>
-          {subtitle ? (
-            <span className="min-w-0 truncate text-label-l-emphasis text-text-subtle">{subtitle}</span>
-          ) : null}
-          {showScheduleMenu ? (
-            <PlanDayMenu
-              className="ml-auto"
-              disabled={isScheduleMenuDisabled}
-              isDeleteDisabled={isDeleteScheduleDisabled}
-              onRequestReorder={onRequestReorder}
-              onRequestDelete={onRequestDeleteSchedule}
-            />
-          ) : null}
-        </div>
-        {trackedSid !== undefined ? (
-          <div className="flex min-h-5 items-center justify-end">
-            <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-label-m-regular text-text-subtle select-none">
-              경로 보기
-              <Switch
-                size="sm"
-                checked={routeVisible}
-                onCheckedChange={(checked) => setRouteVisible(trackedSid, checked)}
-              />
-            </label>
-          </div>
+      <div className="flex h-20 items-center gap-2 pl-3">
+        <h2 className="shrink-0 text-title-l text-text">{title}</h2>
+        {subtitle ? <span className="min-w-0 truncate text-label-l-emphasis text-text-subtle">{subtitle}</span> : null}
+        {showScheduleMenu ? (
+          <PlanDayMenu
+            className="ml-auto"
+            disabled={isScheduleMenuDisabled}
+            isDeleteDisabled={isDeleteScheduleDisabled}
+            onRequestReorder={onRequestReorder}
+            onRequestDelete={onRequestDeleteSchedule}
+          />
         ) : null}
       </div>
       {children}

@@ -1,14 +1,13 @@
 "use client";
 import { PlanLoadingSkeleton } from "../PlanLoadingSkeleton";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useDeleteRoomSchedule, useRoomSchedules } from "@/hooks/useRooms";
 import { usePlanMapFocusStore } from "@/stores/plan-map-focus-store";
 import { usePlanReorderDraftStore } from "@/stores/plan-reorder-draft-store";
 import { useSessionStore } from "@/stores/session-store";
-import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
 
 import { mergeSchedulesWithPlaces, sortRoomSchedules } from "@/lib/plan/scheduleMerge";
 import { MAIN_CARD_INNER_PADDING_X_CLASS, MAIN_SCROLLBAR_GUTTER_CLASS } from "@/lib/layout-tokens";
@@ -62,13 +61,6 @@ export function PlanPageView() {
   const sortedSchedules = useMemo(() => sortRoomSchedules(scheduleList), [scheduleList]);
 
   const scheduleIds = useMemo(() => sortedSchedules.map((s) => s.scheduleId), [sortedSchedules]);
-  const scheduleIdsKey = scheduleIds.join(",");
-
-  useLayoutEffect(() => {
-    const ids = scheduleIdsKey.length > 0 ? scheduleIdsKey.split(",").map(Number).filter(Number.isFinite) : [];
-    usePlanScheduleRouteVisibilityStore.getState().syncRouteVisibility(ids);
-  }, [scheduleIdsKey]);
-
   const [dayFilter, setDayFilter] = usePlanDayFilter(roomId, scheduleIds);
 
   const draftScheduleId = usePlanReorderDraftStore((s) => s.draftByRoomId[roomId]?.scheduleId ?? null);

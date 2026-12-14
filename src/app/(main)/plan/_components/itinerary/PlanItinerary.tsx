@@ -11,12 +11,11 @@ import { bucketItemCount } from "@/lib/analytics/context";
 import { MenuHamburgerIcon } from "@/assets/icons";
 import { usePlanReorderDrag } from "@/hooks/usePlanReorderDrag";
 import { usePrefetchScheduleRoutes } from "@/hooks/usePrefetchScheduleRoutes";
+import { useScheduleRouteColors } from "@/hooks/useScheduleRouteColors";
 import { cn } from "@/lib/utils";
 import { placesInDraftOrder, usePlanReorderDraftStore } from "@/stores/plan-reorder-draft-store";
 import { useMapCenterStore } from "@/stores/map-center-store";
 import { schedulePlacesFingerprint } from "@/lib/plan/planTravelLocalStorage";
-import { scheduleIdsToRouteColors, sortedScheduleIdsForRouteColors } from "@/lib/plan/planRouteDayColors";
-import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
 
 import type { PlanPlace } from "@/lib/plan/types";
 
@@ -44,12 +43,7 @@ const PLACE_GROUP_GAP_PX = 10;
 
 export function PlanItinerary({ roomId, scheduleId, reorder }: PlanItineraryProps) {
   const mapCenter = useMapCenterStore((s) => s.mapCenter);
-  const visibleByScheduleId = usePlanScheduleRouteVisibilityStore((s) => s.visibleByScheduleId);
-  const routeColorByScheduleId = useMemo(
-    () => scheduleIdsToRouteColors(sortedScheduleIdsForRouteColors(visibleByScheduleId)),
-    [visibleByScheduleId],
-  );
-  const orderBadgeColor = routeColorByScheduleId.get(scheduleId) ?? "#f12d33";
+  const orderBadgeColor = useScheduleRouteColors(roomId).get(scheduleId) ?? "#f12d33";
 
   const {
     data: placesData,
