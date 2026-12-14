@@ -346,12 +346,22 @@ export function PlanPlaceCard({
       ) : null}
 
       {hasMemo && (reordering || !memoOpen) ? (
-        <div inert={reordering}>
-          <PlanItemMemoReadOnly
-            memo={memoText}
-            onDelete={canEditScheduleItem ? () => setConfirmTarget("memo") : undefined}
-            isDeleting={isUpdatingItem}
-          />
+        <div className="relative">
+          <div inert={reordering}>
+            <PlanItemMemoReadOnly
+              memo={memoText}
+              onDelete={canEditScheduleItem ? () => setConfirmTarget("memo") : undefined}
+              isDeleting={isUpdatingItem}
+            />
+          </div>
+          {reordering ? (
+            <button
+              type="button"
+              onClick={handleCardClick}
+              aria-label={`${place.title} 지도에서 보기`}
+              className="absolute inset-0 cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-primary"
+            />
+          ) : null}
         </div>
       ) : null}
       {confirmTarget === "item" ? (

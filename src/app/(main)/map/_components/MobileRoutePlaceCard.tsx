@@ -19,7 +19,8 @@ type MobileRoutePlaceCardProps = Readonly<{
   expanded: boolean;
   onExpand: () => void;
   onCollapse: () => void;
-  onOpenActions: () => void;
+  onInsertBelow: () => void;
+  onDelete: () => void;
   onEditMemo: () => void;
   onEditTime: () => void;
   detail: ReactNode;
@@ -33,7 +34,8 @@ export function MobileRoutePlaceCard({
   expanded,
   onExpand,
   onCollapse,
-  onOpenActions,
+  onInsertBelow,
+  onDelete,
   onEditMemo,
   onEditTime,
   detail,
@@ -46,7 +48,8 @@ export function MobileRoutePlaceCard({
       highlighted={highlighted}
       onOpen={expanded ? undefined : onExpand}
       openLabel="상세 보기"
-      onOpenActions={onOpenActions}
+      onInsertBelow={onInsertBelow}
+      onDelete={onDelete}
       onEditMemo={onEditMemo}
       onEditTime={onEditTime}
       addWhenEmpty={{ time: true, memo: true }}
@@ -143,7 +146,7 @@ export function MobileRoutePlaceCardSkeleton() {
 export function MobileRouteEmptyDayCard({ dayNumber }: Readonly<{ dayNumber: number }>) {
   return (
     <div className={`${CARD_CLASS} flex min-h-[155px] flex-col items-center gap-2 px-3.5 pb-3.5 pt-3`}>
-      <p className="text-label-m-emphasis text-text">Day {dayNumber}</p>
+      <p className="text-label-m-emphasis text-text">{dayNumber}일차</p>
       <DashedPlaceholderBox className="w-full flex-1 flex-col gap-0.5 px-4 py-3 text-center">
         <p className="text-body-s-emphasis text-text">장소가 없어요</p>
         <p className="text-body-xs-regular text-text-subtle">지도에서 장소를 추가해 보세요.</p>

@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
 import { useState } from "react";
 import type { ReactNode, SyntheticEvent } from "react";
@@ -54,8 +55,6 @@ export function PlanDaySection({
   const showScheduleMenu =
     onRequestReorder != null || onRequestDeleteSchedule != null || onRequestInsertScheduleAfter != null;
 
-  const [menuOpen, setMenuOpen] = useState(false);
-
   return (
     <section className="flex flex-col gap-2.5" aria-label={subtitle ? `${title} ${subtitle}` : title}>
       <div className="flex flex-col">
@@ -65,40 +64,14 @@ export function PlanDaySection({
             <span className="min-w-0 truncate text-label-l-emphasis text-text-subtle">{subtitle}</span>
           ) : null}
           {showScheduleMenu ? (
-            <DropdownMenu open={menuOpen && !isScheduleMenuDisabled} onOpenChange={setMenuOpen}>
-              <DropdownMenuTrigger
-                {...menuPointerBoundary}
-                aria-label="일차 메뉴"
-                disabled={isScheduleMenuDisabled}
-                className="ml-auto flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-icon transition-colors hover:bg-fill-strong disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <MenuDotHorizontalIcon size={20} />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" {...menuPointerBoundary}>
-                {onRequestReorder ? (
-                  <DropdownMenuItem onClick={onRequestReorder}>
-                    <WriteIcon />
-                    순서 변경
-                  </DropdownMenuItem>
-                ) : null}
-                {onRequestInsertScheduleAfter ? (
-                  <DropdownMenuItem onClick={onRequestInsertScheduleAfter}>
-                    <PlusIcon />
-                    일차 추가
-                  </DropdownMenuItem>
-                ) : null}
-                {onRequestDeleteSchedule ? (
-                  <DropdownMenuItem
-                    variant="destructive"
-                    disabled={isDeleteScheduleDisabled}
-                    onClick={onRequestDeleteSchedule}
-                  >
-                    <TrashIcon />
-                    일차 삭제
-                  </DropdownMenuItem>
-                ) : null}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <PlanDayMenu
+              className="ml-auto"
+              disabled={isScheduleMenuDisabled}
+              isDeleteDisabled={isDeleteScheduleDisabled}
+              onRequestReorder={onRequestReorder}
+              onRequestInsertAfter={onRequestInsertScheduleAfter}
+              onRequestDelete={onRequestDeleteSchedule}
+            />
           ) : null}
         </div>
         {trackedSid !== undefined ? (
@@ -116,5 +89,58 @@ export function PlanDaySection({
       </div>
       {children}
     </section>
+  );
+}
+
+export function PlanDayMenu({
+  disabled = false,
+  isDeleteDisabled = false,
+  onRequestReorder,
+  onRequestInsertAfter,
+  onRequestDelete,
+  className,
+}: Readonly<{
+  disabled?: boolean;
+  isDeleteDisabled?: boolean;
+  onRequestReorder?: () => void;
+  onRequestInsertAfter?: () => void;
+  onRequestDelete?: () => void;
+  className?: string;
+}>) {
+  const [open, setOpen] = useState(false);
+  return (
+    <DropdownMenu open={open && !disabled} onOpenChange={setOpen}>
+      <DropdownMenuTrigger
+        {...menuPointerBoundary}
+        aria-label="일차 메뉴"
+        disabled={disabled}
+        className={cn(
+          "flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-icon transition-colors hover:bg-fill-strong disabled:cursor-not-allowed disabled:opacity-40",
+          className,
+        )}
+      >
+        <MenuDotHorizontalIcon size={20} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" {...menuPointerBoundary}>
+        {onRequestReorder ? (
+          <DropdownMenuItem onClick={onRequestReorder}>
+            <WriteIcon />
+            순서 변경
+          </DropdownMenuItem>
+        ) : null}
+        {onRequestInsertAfter ? (
+          <DropdownMenuItem onClick={onRequestInsertAfter}>
+            <PlusIcon />
+            일차 추가
+          </DropdownMenuItem>
+        ) : null}
+        {onRequestDelete ? (
+          <DropdownMenuItem variant="destructive" disabled={isDeleteDisabled} onClick={onRequestDelete}>
+            <TrashIcon />
+            일차 삭제
+          </DropdownMenuItem>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

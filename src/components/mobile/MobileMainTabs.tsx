@@ -45,7 +45,7 @@ export function MobileMainTabs() {
     <nav
       aria-label="모바일 주요 메뉴"
       data-mobile-main-tabs
-      className="shrink-0 border-t border-border-subtle bg-fill-subtle pb-[env(safe-area-inset-bottom)]"
+      className="relative z-30 shrink-0 border-t border-border-subtle bg-fill-subtle pb-[env(safe-area-inset-bottom)]"
     >
       <div className="grid grid-cols-4 px-3">
         {tabs.map(({ label, href, icon, active }) => (

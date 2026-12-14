@@ -1,6 +1,13 @@
 import { useRef } from "react";
 
-import { CalendarAddIcon, MenuDotVerticalIcon, TrashIcon } from "@/assets/icons";
+import {
+  LocationAddIcon,
+  MenuDotVerticalIcon,
+  TimeClockIcon,
+  TrashIcon,
+  WriteAddIcon,
+  WriteIcon,
+} from "@/assets/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,11 +52,19 @@ export function PlanPlaceCardMenu({
   deleteDisabled,
   onDelete,
   onInsertBelow,
+  onSetTime,
+  onAddMemo,
+  hasMemo = false,
+  className,
 }: {
   placeTitle: string;
   deleteDisabled: boolean;
   onDelete: () => void;
   onInsertBelow?: () => void;
+  onSetTime?: () => void;
+  onAddMemo?: () => void;
+  hasMemo?: boolean;
+  className?: string;
 }) {
   const focusMovedToInsertRef = useRef(false);
   return (
@@ -57,7 +72,10 @@ export function PlanPlaceCardMenu({
       <DropdownMenuTrigger
         {...menuPointerBoundary}
         aria-label={`${placeTitle} 메뉴`}
-        className="-m-1 shrink-0 cursor-pointer rounded-md p-1 text-icon transition-colors hover:bg-fill aria-expanded:bg-fill"
+        className={cn(
+          "-m-1 shrink-0 cursor-pointer rounded-md p-1 text-icon transition-colors hover:bg-fill aria-expanded:bg-fill",
+          className,
+        )}
       >
         <MenuDotVerticalIcon size={20} />
       </DropdownMenuTrigger>
@@ -77,8 +95,20 @@ export function PlanPlaceCardMenu({
               onInsertBelow();
             }}
           >
-            <CalendarAddIcon />
+            <LocationAddIcon />
             아래에 장소 추가
+          </DropdownMenuItem>
+        ) : null}
+        {onSetTime ? (
+          <DropdownMenuItem onClick={onSetTime}>
+            <TimeClockIcon />
+            시간 설정
+          </DropdownMenuItem>
+        ) : null}
+        {onAddMemo ? (
+          <DropdownMenuItem onClick={onAddMemo}>
+            {hasMemo ? <WriteIcon /> : <WriteAddIcon />}
+            {hasMemo ? "메모 수정" : "메모 추가"}
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem variant="destructive" disabled={deleteDisabled} onClick={onDelete}>

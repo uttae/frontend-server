@@ -24,7 +24,10 @@ import { AnalyticsEvents, trackAnalyticsEvent } from "@/lib/analytics/track";
 import { useMobileView } from "@/contexts/MobileViewContext";
 import { MobilePlanView } from "../mobile/MobilePlanView";
 import { PlanDayChipRow } from "../PlanDayChipRow";
+import { PlanReorderDiscardDialog, type PlanReorderDiscard } from "../PlanReorderDiscardDialog";
 import { PlanScheduleDayBlock } from "./PlanScheduleDayBlock";
+
+const OUTSIDE_CLICK_SLOP_PX = 5;
 
 export function PlanPageView() {
   const { isMobileDevice } = useMobileView();
@@ -73,32 +76,52 @@ export function PlanPageView() {
   const editingScheduleId =
     editingScheduleIdState !== null && scheduleIds.includes(editingScheduleIdState) ? editingScheduleIdState : null;
   const reorder = usePlanReorder({ roomId, editingScheduleId, onEditingScheduleChange: setEditingScheduleId });
-  const { cancel: cancelReorder, isSaving: isSavingOrder } = reorder;
-  const [pendingDayId, setPendingDayId] = useState<number | null>(null);
+  const { cancel: cancelReorder, isSaving: isSavingOrder, hasChanges: hasOrderChanges } = reorder;
+  const [pendingDiscard, setPendingDiscard] = useState<PlanReorderDiscard | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const chipRowRef = useRef<HTMLDivElement>(null);
   const editingDayRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (editingScheduleId === null || isSavingOrder || pendingDayId !== null) return;
-    const onPointerDown = (event: PointerEvent) => {
+    if (editingScheduleId === null || isSavingOrder || pendingDiscard !== null) return;
+    const isOutside = (event: MouseEvent) => {
       const target = event.target;
-      if (!(target instanceof Element)) return;
-      if (editingDayRef.current?.contains(target) || chipRowRef.current?.contains(target)) return;
-      if (target.closest("[data-sonner-toaster]")) return;
-      if (target instanceof HTMLElement && event.offsetX >= target.clientWidth) return;
-      cancelReorder();
+      if (!(target instanceof Element)) return false;
+      if (editingDayRef.current?.contains(target) || chipRowRef.current?.contains(target)) return false;
+      if (target.closest("[data-sonner-toaster]")) return false;
+      const onScrollbar =
+        target instanceof HTMLElement && target.clientWidth > 0 && event.offsetX >= target.clientWidth;
+      return !onScrollbar;
+    };
+    let pointerStart: { x: number; y: number } | null = null;
+    const onPointerDown = (event: PointerEvent) => {
+      pointerStart = { x: event.clientX, y: event.clientY };
+      if (!hasOrderChanges && isOutside(event)) cancelReorder();
+    };
+    const onClickCapture = (event: MouseEvent) => {
+      const start = pointerStart;
+      pointerStart = null;
+      const dragged =
+        start !== null && Math.hypot(event.clientX - start.x, event.clientY - start.y) > OUTSIDE_CLICK_SLOP_PX;
+      if (!hasOrderChanges || dragged || !isOutside(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setPendingDiscard({ kind: "leave" });
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") cancelReorder();
+      if (event.key !== "Escape") return;
+      if (hasOrderChanges) setPendingDiscard({ kind: "leave" });
+      else cancelReorder();
     };
     document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("click", onClickCapture, true);
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("click", onClickCapture, true);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [cancelReorder, editingScheduleId, isSavingOrder, pendingDayId]);
+  }, [cancelReorder, editingScheduleId, hasOrderChanges, isSavingOrder, pendingDiscard]);
 
   const handleSelectDay = (next: MobilePlanDayFilter) => {
     if (editingScheduleId === null) {
@@ -106,7 +129,7 @@ export function PlanPageView() {
       return;
     }
     if (next === "all" || next === editingScheduleId || isSavingOrder) return;
-    if (reorder.hasChanges) setPendingDayId(next);
+    if (hasOrderChanges) setPendingDiscard({ kind: "switch-day", scheduleId: next });
     else reorder.start(next);
   };
 
@@ -266,16 +289,15 @@ export function PlanPageView() {
         </div>
       </div>
       {deleteDayDialog}
-      {pendingDayId !== null ? (
-        <ConfirmDialog
-          title="진행사항을 모두 잃습니다. 다른 일차를 보시겠습니까?"
-          cancelLabel="아니오"
-          confirmLabel="예"
+      {pendingDiscard ? (
+        <PlanReorderDiscardDialog
+          discard={pendingDiscard}
           onConfirm={() => {
-            reorder.start(pendingDayId);
-            setPendingDayId(null);
+            if (pendingDiscard.kind === "switch-day") reorder.start(pendingDiscard.scheduleId);
+            else cancelReorder();
+            setPendingDiscard(null);
           }}
-          onCancel={() => setPendingDayId(null)}
+          onCancel={() => setPendingDiscard(null)}
         />
       ) : null}
     </>

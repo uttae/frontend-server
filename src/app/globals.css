@@ -51,7 +51,8 @@
 }
 
 html:has([data-mobile-main-tabs]) {
-  --toast-bottom-inset: calc(53px + env(safe-area-inset-bottom));
+  --mobile-main-tabs-height: calc(53px + env(safe-area-inset-bottom));
+  --toast-bottom-inset: var(--mobile-main-tabs-height);
 }
 
 html:has([data-new-trip-page]) {

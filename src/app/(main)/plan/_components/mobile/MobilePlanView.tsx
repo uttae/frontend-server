@@ -2,6 +2,7 @@
 import { PlanLoadingSkeleton } from "../PlanLoadingSkeleton";
 
 import type { ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import type { RoomSchedule } from "@/lib/api/rooms/schedules";
@@ -9,9 +10,10 @@ import { formatMobileDayDate, formatMonthDayKo } from "@/lib/plan/mobilePlanForm
 import { planCopy } from "@/lib/plan/planCopy";
 import { dayNumberForInsertAfterDayIndex } from "@/lib/plan/scheduleMerge";
 import { useCreateRoomSchedule } from "@/hooks/useRooms";
-import { Chip } from "@/components/ui/chip";
-import { usePlanDayFilter, type MobilePlanDayFilter } from "@/stores/mobile-plan-day-filter-store";
+import { buildMapEditHref } from "@/lib/mobile-view";
+import { usePlanDayFilter } from "@/stores/mobile-plan-day-filter-store";
 
+import { PlanDayChipRow } from "../PlanDayChipRow";
 import { MobilePlanDaySection } from "./MobilePlanDaySection";
 import { useMobileAddPlaceSearch } from "./useMobileAddPlaceSearch";
 
@@ -32,10 +34,9 @@ export function MobilePlanView({
   menuDisabled,
   onRequestDeleteDay,
 }: MobilePlanViewProps) {
-  const [activeFilter, setFilter] = usePlanDayFilter(
-    roomId,
-    schedules.map((s) => s.scheduleId),
-  );
+  const router = useRouter();
+  const scheduleIds = schedules.map((s) => s.scheduleId);
+  const [activeFilter, setFilter] = usePlanDayFilter(roomId, scheduleIds);
   const visibleSchedules = activeFilter === "all" ? schedules : schedules.filter((s) => s.scheduleId === activeFilter);
 
   const { mutateAsync: createSchedule, isPending: isCreatingDay } = useCreateRoomSchedule();
@@ -54,11 +55,6 @@ export function MobilePlanView({
   }
 
   const addPlace = useMobileAddPlaceSearch({ roomId, backLabel: "일정으로 돌아가기" });
-
-  const tabs: { key: MobilePlanDayFilter; label: string }[] = [
-    { key: "all", label: "전체 보기" },
-    ...schedules.map((s, i) => ({ key: s.scheduleId, label: `Day ${i + 1}` })),
-  ];
 
   let scheduleContent: ReactNode;
   if (isLoading) {
@@ -85,6 +81,7 @@ export function MobilePlanView({
           dateLabel={formatMobileDayDate(schedule.date)}
           monthDayLabel={formatMonthDayKo(schedule.date)}
           menuDisabled={menuDisabled || isCreatingDay}
+          onRequestReorder={() => router.push(buildMapEditHref(schedule.scheduleId))}
           onRequestInsertDayAfter={() => void insertDayAfter(dayIndex)}
           onRequestDeleteDay={() => onRequestDeleteDay(dayIndex)}
           onRequestAddPlace={addPlace.open}
@@ -97,21 +94,13 @@ export function MobilePlanView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-fill">
-      <nav
-        aria-label="일차 선택"
-        className="flex shrink-0 gap-2.5 overflow-x-auto border-b border-border bg-fill-subtle p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {tabs.map(({ key, label }) => (
-          <Chip
-            key={key}
-            variant="outline"
-            size="md"
-            render={<button type="button" onClick={() => setFilter(key)} aria-pressed={activeFilter === key} />}
-          >
-            {label}
-          </Chip>
-        ))}
-      </nav>
+      <PlanDayChipRow
+        className="shrink-0 border-b border-border bg-fill-subtle p-4"
+        scheduleIds={scheduleIds}
+        selected={activeFilter}
+        showAll
+        onSelect={setFilter}
+      />
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{scheduleContent}</div>
 

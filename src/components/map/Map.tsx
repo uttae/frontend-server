@@ -64,6 +64,7 @@ export type MapRouteView = PlanItineraryRouteDay & {
   camera: { kind: "fit" | "pan" | "place"; seq: number };
   locations: ReadonlyArray<{ itemId: number; lat: number; lng: number }>;
   expanded: boolean;
+  coverElement?: HTMLElement | null;
   candidate: {
     googlePlaceId: string;
     location: google.maps.LatLngLiteral | null;
@@ -651,6 +652,7 @@ function RouteViewMarkers({ routeView }: Readonly<{ routeView: MapRouteView }>) 
         locations={routeView.locations}
         focusedItemId={routeView.focusedItemId}
         expanded={routeView.expanded}
+        coverElement={routeView.coverElement}
         candidate={routeView.candidate}
       />
       {routeView.candidate?.location ? (

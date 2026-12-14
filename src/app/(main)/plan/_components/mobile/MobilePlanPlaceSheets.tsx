@@ -1,25 +1,20 @@
 "use client";
 
-import { useRef } from "react";
 import { toast } from "sonner";
 
-import { LocationAddIcon, SavedAddIcon, TimeClockIcon, TrashIcon, WriteAddIcon, WriteIcon } from "@/assets/icons";
 import { ConfirmDialog } from "@/components/settings/ConfirmDialog";
-import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { useDeleteScheduleItem } from "@/hooks/useRooms";
 import { bucketItemCount } from "@/lib/analytics/context";
 import { AnalyticsEvents, trackAnalyticsEvent } from "@/lib/analytics/track";
-import { insertAnchorAfterItem, resolveInsertIndex, type InsertAnchor } from "@/lib/plan/insertPosition";
+import { resolveInsertIndex, type InsertAnchor } from "@/lib/plan/insertPosition";
 import type { PlanPlace } from "@/lib/plan/types";
 
 import { AddFromBookmarkModal } from "../itinerary/AddFromBookmarkModal";
 import { MobileMemoSheet } from "./MobileMemoSheet";
-import { MobileSheetMenuItem } from "./MobileSheetMenuItem";
 import { MobileTimeSheet } from "./MobileTimeSheet";
 
 export type MobilePlanPlaceSheet =
-  | { kind: "actions" | "memo" | "time" | "delete"; place: PlanPlace }
-  | { kind: "bookmark"; anchor: InsertAnchor | null };
+  { kind: "memo" | "time" | "delete"; place: PlanPlace } | { kind: "bookmark"; anchor: InsertAnchor | null };
 
 export function MobilePlanPlaceSheets({
   roomId,
@@ -28,8 +23,6 @@ export function MobilePlanPlaceSheets({
   monthDayLabel,
   sheet,
   onChangeSheet,
-  canInsert,
-  onInsertFromSearch,
   onPlaceAdded,
 }: Readonly<{
   roomId: string;
@@ -38,8 +31,6 @@ export function MobilePlanPlaceSheets({
   monthDayLabel?: string;
   sheet: MobilePlanPlaceSheet | null;
   onChangeSheet: (sheet: MobilePlanPlaceSheet | null) => void;
-  canInsert: boolean;
-  onInsertFromSearch: (anchor: InsertAnchor) => void;
   onPlaceAdded: (itemId: number) => void;
 }>) {
   const { mutateAsync: removeItem, isPending: isRemoving } = useDeleteScheduleItem();
@@ -120,96 +111,5 @@ export function MobilePlanPlaceSheets({
     );
   }
 
-  if (sheet.kind !== "actions") return null;
-
-  return (
-    <PlaceActionsMenu
-      place={place}
-      itemId={itemId}
-      canInsert={canInsert}
-      places={places}
-      close={close}
-      onInsertFromSearch={onInsertFromSearch}
-      onChangeSheet={onChangeSheet}
-    />
-  );
-}
-
-function PlaceActionsMenu({
-  place,
-  itemId,
-  canInsert,
-  places,
-  close,
-  onInsertFromSearch,
-  onChangeSheet,
-}: Readonly<{
-  place: PlanPlace;
-  itemId: number | null;
-  canInsert: boolean;
-  places: PlanPlace[];
-  close: () => void;
-  onInsertFromSearch: (anchor: InsertAnchor) => void;
-  onChangeSheet: (sheet: MobilePlanPlaceSheet | null) => void;
-}>) {
-  const skipReturnFocus = useRef(false);
-  return (
-    <Drawer
-      open
-      onOpenChange={(open) => {
-        if (!open) close();
-      }}
-    >
-      <DrawerContent closeLabel="장소 메뉴 닫기" finalFocus={() => !skipReturnFocus.current}>
-        <DrawerHeader>
-          <DrawerTitle>{place.title}</DrawerTitle>
-        </DrawerHeader>
-        <DrawerBody className="gap-2">
-          {itemId === null ? (
-            <p className="py-2 text-body-s-regular text-text-subtle">
-              아직 저장 중인 장소예요. 잠시 후 다시 시도해 주세요.
-            </p>
-          ) : (
-            <>
-              {canInsert ? (
-                <>
-                  <MobileSheetMenuItem
-                    icon={LocationAddIcon}
-                    label="일정 추가"
-                    onClick={() => {
-                      skipReturnFocus.current = true;
-                      close();
-                      onInsertFromSearch(insertAnchorAfterItem(places, itemId));
-                    }}
-                  />
-                  <MobileSheetMenuItem
-                    icon={SavedAddIcon}
-                    label="북마크에서 추가"
-                    onClick={() => onChangeSheet({ kind: "bookmark", anchor: insertAnchorAfterItem(places, itemId) })}
-                  />
-                  <hr className="my-1 shrink-0 border-border-subtle" />
-                </>
-              ) : null}
-              <MobileSheetMenuItem
-                icon={place.memo?.trim() ? WriteIcon : WriteAddIcon}
-                label={place.memo?.trim() ? "메모 수정" : "메모 추가"}
-                onClick={() => onChangeSheet({ kind: "memo", place })}
-              />
-              <MobileSheetMenuItem
-                icon={TimeClockIcon}
-                label="시간 설정"
-                onClick={() => onChangeSheet({ kind: "time", place })}
-              />
-              <MobileSheetMenuItem
-                icon={TrashIcon}
-                label="일정 삭제"
-                danger
-                onClick={() => onChangeSheet({ kind: "delete", place })}
-              />
-            </>
-          )}
-        </DrawerBody>
-      </DrawerContent>
-    </Drawer>
-  );
+  return null;
 }

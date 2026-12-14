@@ -10,7 +10,7 @@ import { DashedPlaceholderBox } from "@/components/mobile/DashedPlaceholderBox";
 import { usePrefetchScheduleRoutes } from "@/hooks/usePrefetchScheduleRoutes";
 import { useRoomSchedules, useSchedulePlanPlaces } from "@/hooks/useRooms";
 import { buildMapRouteHref } from "@/lib/mobile-view";
-import type { InsertAnchor } from "@/lib/plan/insertPosition";
+import { insertAnchorAfterItem, type InsertAnchor } from "@/lib/plan/insertPosition";
 import { planCopy } from "@/lib/plan/planCopy";
 import { schedulePlacesFingerprint } from "@/lib/plan/planTravelLocalStorage";
 import { scheduleIdsToRouteColors, sortedScheduleIdsForRouteColors } from "@/lib/plan/planRouteDayColors";
@@ -95,6 +95,16 @@ export function MobilePlanItinerary({
         ) : null}
         {places.map((place, index) => {
           const next = places[index + 1];
+          const itemId = place.itemId;
+          const menu =
+            typeof itemId === "number"
+              ? {
+                  onInsertBelow: () => onRequestAddPlace(insertAnchorAfterItem(places, itemId)),
+                  onSetTime: () => setSheet({ kind: "time", place }),
+                  onAddMemo: () => setSheet({ kind: "memo", place }),
+                  onDelete: () => setSheet({ kind: "delete", place }),
+                }
+              : {};
           return (
             <div key={place.id} data-plan-item-id={place.itemId}>
               <MobilePlanPlaceCard
@@ -103,7 +113,7 @@ export function MobilePlanItinerary({
                 badgeColor={badgeColor}
                 highlighted={recentlyAddedItemId !== null && place.itemId === recentlyAddedItemId}
                 onOpen={() => openPlace(place)}
-                onOpenActions={() => setSheet({ kind: "actions", place })}
+                {...menu}
                 onEditMemo={() => setSheet({ kind: "memo", place })}
                 onEditTime={() => setSheet({ kind: "time", place })}
               />
@@ -146,8 +156,6 @@ export function MobilePlanItinerary({
         monthDayLabel={monthDayLabel}
         sheet={sheet}
         onChangeSheet={setSheet}
-        canInsert
-        onInsertFromSearch={(anchor) => onRequestAddPlace(anchor)}
         onPlaceAdded={onPlaceAdded}
       />
     </div>

@@ -350,9 +350,13 @@ export function useMobileRouteView({
           setExpandedAndRecenter(true);
         }}
         onCollapse={() => setExpandedAndRecenter(false)}
-        onOpenActions={() =>
-          setRouteSheet({ scheduleId: entry.scheduleId, sheet: { kind: "actions", place: entry.place } })
+        onInsertBelow={() =>
+          addPlace.open(
+            entry.scheduleId,
+            insertAnchorAfterItem(placesBySchedule.get(entry.scheduleId) ?? EMPTY_PLACES, entry.itemId),
+          )
         }
+        onDelete={() => setRouteSheet({ scheduleId: entry.scheduleId, sheet: { kind: "delete", place: entry.place } })}
         onEditMemo={() => setRouteSheet({ scheduleId: entry.scheduleId, sheet: { kind: "memo", place: entry.place } })}
         onEditTime={() => setRouteSheet({ scheduleId: entry.scheduleId, sheet: { kind: "time", place: entry.place } })}
         detail={isExpanded ? <MobileRoutePlaceDetail place={entry.place} active={index === focusedIndex} /> : null}
@@ -425,7 +429,7 @@ export function useMobileRouteView({
                       selected ? "text-primary" : "text-text-disabled",
                     )}
                   >
-                    Day {index + 1}
+                    {index + 1}일차
                   </button>
                 );
               })}
@@ -444,8 +448,6 @@ export function useMobileRouteView({
           monthDayLabel={formatMonthDayKo(sheetSchedule.date)}
           sheet={routeSheet.sheet}
           onChangeSheet={(next) => setRouteSheet(next ? { scheduleId: routeSheet.scheduleId, sheet: next } : null)}
-          canInsert
-          onInsertFromSearch={(anchor) => addPlace.open(routeSheet.scheduleId, anchor)}
           onPlaceAdded={(itemId) => {
             addPlace.showAddedPlace(itemId);
             focusKey(`item-${itemId}`, focusedIndex + 1);

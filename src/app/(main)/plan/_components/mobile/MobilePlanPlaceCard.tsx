@@ -2,12 +2,14 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
-import { ChevronDownIcon, MemoIcon, MenuDotHorizontalIcon, TimeClockIcon } from "@/assets/icons";
+import { ChevronDownIcon, MemoIcon, TimeClockIcon } from "@/assets/icons";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
 import { formatScheduleTimeRange } from "@/lib/plan/scheduleTime";
 import type { PlanPlace } from "@/lib/plan/types";
 import { renderTextWithLinks } from "@/lib/text/renderTextWithLinks";
 import { cn } from "@/lib/utils";
+
+import { PlanPlaceCardMenu } from "../itinerary/PlanPlaceCardParts";
 
 type MobilePlanPlaceCardProps = Readonly<{
   place: PlanPlace;
@@ -16,7 +18,10 @@ type MobilePlanPlaceCardProps = Readonly<{
   highlighted?: boolean;
   onOpen?: () => void;
   openLabel?: string;
-  onOpenActions: () => void;
+  onInsertBelow?: () => void;
+  onSetTime?: () => void;
+  onAddMemo?: () => void;
+  onDelete?: () => void;
   onEditMemo: () => void;
   onEditTime: () => void;
   className?: string;
@@ -35,7 +40,10 @@ export function MobilePlanPlaceCard({
   highlighted = false,
   onOpen,
   openLabel = "경로 보기",
-  onOpenActions,
+  onInsertBelow,
+  onSetTime,
+  onAddMemo,
+  onDelete,
   onEditMemo,
   onEditTime,
   className,
@@ -78,17 +86,18 @@ export function MobilePlanPlaceCard({
               <PlaceTime place={place} addWhenEmpty={addWhenEmpty} onEditTime={onEditTime} />
             </div>
           </div>
-          <button
-            type="button"
-            onClick={(e) => {
-              stop(e);
-              onOpenActions();
-            }}
-            aria-label={`${place.title} 일정 편집`}
-            className="pointer-events-auto -m-2.5 flex size-10 shrink-0 items-center justify-center"
-          >
-            <MenuDotHorizontalIcon size={20} className="text-icon-subtle" />
-          </button>
+          {onDelete ? (
+            <PlanPlaceCardMenu
+              placeTitle={place.title}
+              deleteDisabled={false}
+              onDelete={onDelete}
+              onInsertBelow={onInsertBelow}
+              onSetTime={onSetTime}
+              onAddMemo={onAddMemo}
+              hasMemo={Boolean(place.memo?.trim())}
+              className="pointer-events-auto -m-2.5 grid size-10 place-items-center p-0 text-icon-subtle"
+            />
+          ) : null}
         </div>
 
         <PlaceMemo place={place} addWhenEmpty={addWhenEmpty} onEditMemo={onEditMemo} />
