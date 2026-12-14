@@ -1,4 +1,6 @@
-import { MenuDotHorizontalIcon, TrashIcon } from "@/assets/icons";
+import { useRef } from "react";
+
+import { CalendarAddIcon, MenuDotVerticalIcon, TrashIcon } from "@/assets/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,11 +44,14 @@ export function PlanPlaceCardMenu({
   placeTitle,
   deleteDisabled,
   onDelete,
+  onInsertBelow,
 }: {
   placeTitle: string;
   deleteDisabled: boolean;
   onDelete: () => void;
+  onInsertBelow?: () => void;
 }) {
+  const focusMovedToInsertRef = useRef(false);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -54,12 +59,30 @@ export function PlanPlaceCardMenu({
         aria-label={`${placeTitle} 메뉴`}
         className="-m-1 shrink-0 cursor-pointer rounded-md p-1 text-icon transition-colors hover:bg-fill aria-expanded:bg-fill"
       >
-        <MenuDotHorizontalIcon size={20} />
+        <MenuDotVerticalIcon size={20} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" {...menuPointerBoundary}>
+      <DropdownMenuContent
+        align="end"
+        {...menuPointerBoundary}
+        finalFocus={() => {
+          const keepInsertFocus = focusMovedToInsertRef.current;
+          focusMovedToInsertRef.current = false;
+          return !keepInsertFocus;
+        }}
+      >
+        {onInsertBelow ? (
+          <DropdownMenuItem
+            onClick={() => {
+              focusMovedToInsertRef.current = true;
+              onInsertBelow();
+            }}
+          >
+            <CalendarAddIcon />
+            아래에 장소 추가
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem variant="destructive" disabled={deleteDisabled} onClick={onDelete}>
-          <TrashIcon />
-          삭제
+          <TrashIcon />이 일정 삭제
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

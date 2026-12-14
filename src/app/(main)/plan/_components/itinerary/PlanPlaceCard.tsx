@@ -39,6 +39,7 @@ export type PlanPlaceCardProps = {
     roomId: string;
     scheduleId: number;
   };
+  onInsertBelow?: () => void;
 };
 
 function stopCardActivation(e: React.SyntheticEvent) {
@@ -51,6 +52,7 @@ export function PlanPlaceCard({
   displayOrderIndex,
   orderBadgeColor,
   scheduleTimeEdit,
+  onInsertBelow,
 }: PlanPlaceCardProps) {
   const { setSelectedPlace } = useSelectedPlace();
   const focusPlace = usePlanMapFocusStore((s) => s.focusPlace);
@@ -299,6 +301,7 @@ export function PlanPlaceCard({
               placeTitle={place.title}
               deleteDisabled={isDeletingItem}
               onDelete={() => setConfirmTarget("item")}
+              onInsertBelow={onInsertBelow}
             />
           ) : null}
         </div>

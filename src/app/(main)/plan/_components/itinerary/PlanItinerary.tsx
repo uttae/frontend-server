@@ -72,10 +72,8 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target;
       if (!(target instanceof Node)) return;
-      if (target instanceof Element) {
-        if (target.closest("[data-plan-insert-slot]")) return;
-        if (target.closest("[data-places-autocomplete-menu]")) return;
-      }
+      if (target instanceof Element && target.closest("[data-plan-insert-slot], [data-places-autocomplete-menu]"))
+        return;
       setActiveInsertIndex(null);
     };
 
@@ -113,6 +111,8 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
   );
 
   const addControlsDisabled = isAdding;
+  const bottomInsertActive = activeInsertIndex !== null && activeInsertIndex >= places.length;
+  const dismissInsert = () => setActiveInsertIndex(null);
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -132,7 +132,6 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
 
       {places.map((place, index) => {
         const insertIndex = index + 1;
-        const segmentActive = activeInsertIndex === insertIndex;
         const nextItemId = places[index + 1]?.itemId;
 
         return (
@@ -143,22 +142,10 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
               displayOrderIndex={index + 1}
               orderBadgeColor={orderBadgeColor}
               scheduleTimeEdit={{ roomId, scheduleId }}
+              onInsertBelow={() => setActiveInsertIndex(insertIndex)}
             />
             {index < places.length - 1 && typeof place.itemId === "number" && typeof nextItemId === "number" ? (
-              <PlanTravelSegment
-                isActive={segmentActive}
-                onActivate={() => setActiveInsertIndex((current) => (current === insertIndex ? null : insertIndex))}
-                addDisabled={addControlsDisabled}
-                showAddControls={segmentActive}
-                addControls={
-                  <PlanAddPlaceControls
-                    coords={mapCenter}
-                    disabled={addControlsDisabled}
-                    onPickPrediction={(p) => void handlePickPrediction(p, insertIndex)}
-                    onOpenBookmark={() => setBookmarkModal({ insertIndex })}
-                  />
-                }
-              >
+              <PlanTravelSegment>
                 <PlanTravelTime
                   contentOnly
                   className="w-full"
@@ -182,16 +169,29 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
                 />
               </PlanTravelSegment>
             ) : null}
+            {activeInsertIndex === insertIndex && insertIndex < places.length ? (
+              <PlanAddPlaceControls
+                coords={mapCenter}
+                disabled={addControlsDisabled}
+                autoFocus
+                onPickPrediction={(p) => void handlePickPrediction(p, insertIndex)}
+                onOpenBookmark={() => setBookmarkModal({ insertIndex })}
+                onDismiss={dismissInsert}
+              />
+            ) : null}
           </div>
         );
       })}
 
       <div className="flex flex-col gap-2">
         <PlanAddPlaceControls
+          key={bottomInsertActive ? "insert-below-last" : "bottom"}
           coords={mapCenter}
           disabled={addControlsDisabled}
+          autoFocus={bottomInsertActive}
           onPickPrediction={(p) => void handlePickPrediction(p)}
           onOpenBookmark={() => setBookmarkModal({})}
+          onDismiss={dismissInsert}
         />
         {isAdding ? <Spinner aria-label="장소 추가 중" /> : null}
       </div>
