@@ -10,6 +10,10 @@ function isSearchPath(pathname: string): boolean {
   return pathname === "/search";
 }
 
+function isBookmarkPath(pathname: string): boolean {
+  return pathname === "/bookmark" || pathname.startsWith("/bookmark/");
+}
+
 export function MainContentScrollArea({ children, fill = false }: Readonly<{ children: ReactNode; fill?: boolean }>) {
   const pathname = usePathname();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -28,6 +32,8 @@ export function MainContentScrollArea({ children, fill = false }: Readonly<{ chi
         "min-h-0 min-w-0 flex-1",
         !fill && searchPage && "pt-2.5",
         ledgerPage && "bg-fill-subtle mobile:bg-fill",
+        isBookmarkPath(pathname) && "bg-fill-subtle",
+        "has-[[data-bookmark-folder-grid]]:bg-fill",
         fill
           ? "flex flex-col overflow-hidden"
           : searchPage
