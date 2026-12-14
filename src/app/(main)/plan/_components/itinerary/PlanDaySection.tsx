@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDownIcon, MenuDotHorizontalIcon, PlusIcon, TrashIcon } from "@/assets/icons";
+import { MenuDotHorizontalIcon, PlusIcon, TrashIcon } from "@/assets/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,16 +8,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
-import { usePlanItineraryExpandedStore } from "@/stores/plan-itinerary-expanded-store";
 import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
-import { cn } from "@/lib/utils";
-import { useCallback, useId, useState } from "react";
+import { useState } from "react";
 import type { ReactNode, SyntheticEvent } from "react";
 
 export type PlanDaySectionProps = {
   title: string;
   subtitle?: string;
-  defaultExpanded?: boolean;
   itineraryScheduleId?: number | null;
   children?: ReactNode;
   onRequestDeleteSchedule?: () => void;
@@ -37,7 +34,6 @@ export const menuPointerBoundary = {
 export function PlanDaySection({
   title,
   subtitle,
-  defaultExpanded = true,
   itineraryScheduleId,
   children,
   onRequestDeleteSchedule,
@@ -45,79 +41,33 @@ export function PlanDaySection({
   isDeleteScheduleDisabled = false,
   isScheduleMenuDisabled = false,
 }: PlanDaySectionProps) {
-  const panelId = useId();
-
   const trackedSid =
     typeof itineraryScheduleId === "number" && Number.isFinite(itineraryScheduleId) ? itineraryScheduleId : undefined;
-
-  const [localExpanded, setLocalExpanded] = useState(defaultExpanded);
-
-  const hasKeyInStore = usePlanItineraryExpandedStore(
-    (s) => trackedSid !== undefined && Object.hasOwn(s.expandedByScheduleId, trackedSid),
-  );
-
-  const storedExpanded = usePlanItineraryExpandedStore((s) =>
-    trackedSid !== undefined ? Boolean(s.expandedByScheduleId[trackedSid]) : false,
-  );
-
-  const persistedExpanded = hasKeyInStore ? storedExpanded : defaultExpanded;
-  const expanded = trackedSid === undefined ? localExpanded : persistedExpanded;
-
-  const setScheduleExpanded = usePlanItineraryExpandedStore((s) => s.setScheduleExpanded);
 
   const routeVisible = usePlanScheduleRouteVisibilityStore((s) =>
     trackedSid !== undefined ? (s.visibleByScheduleId[trackedSid] ?? true) : false,
   );
   const setRouteVisible = usePlanScheduleRouteVisibilityStore((s) => s.setRouteVisible);
 
-  const toggle = useCallback(() => {
-    if (trackedSid !== undefined) {
-      setScheduleExpanded(trackedSid, !expanded);
-    } else {
-      setLocalExpanded((v) => !v);
-    }
-  }, [trackedSid, expanded, setScheduleExpanded]);
-
   const showScheduleMenu = onRequestDeleteSchedule != null || onRequestInsertScheduleAfter != null;
 
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <section
-      className="flex flex-col gap-4 rounded-[12px] bg-fill px-4 pb-4"
-      aria-label={subtitle ? `${title} ${subtitle}` : title}
-    >
+    <section className="flex flex-col gap-2.5" aria-label={subtitle ? `${title} ${subtitle}` : title}>
       <div className="flex flex-col">
-        <div className="flex items-center gap-1 py-5">
-          <button
-            type="button"
-            id={`${panelId}-trigger`}
-            aria-expanded={expanded}
-            aria-controls={`${panelId}-panel`}
-            onClick={toggle}
-            className="-m-1 flex min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-md p-1 text-left transition-colors hover:bg-fill-strong"
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <h2 className="shrink-0 text-title-l text-text">{title}</h2>
-              {subtitle ? (
-                <span className="min-w-0 truncate text-label-l-emphasis text-text-subtle">{subtitle}</span>
-              ) : null}
-            </span>
-            <ChevronDownIcon
-              size={20}
-              className={cn("text-icon transition-transform motion-reduce:transition-none", !expanded && "-rotate-90")}
-            />
-          </button>
+        <div className="flex h-20 items-center gap-2 pl-3">
+          <h2 className="shrink-0 text-title-l text-text">{title}</h2>
+          {subtitle ? (
+            <span className="min-w-0 truncate text-label-l-emphasis text-text-subtle">{subtitle}</span>
+          ) : null}
           {showScheduleMenu ? (
             <DropdownMenu open={menuOpen && !isScheduleMenuDisabled} onOpenChange={setMenuOpen}>
               <DropdownMenuTrigger
                 {...menuPointerBoundary}
                 aria-label="일차 메뉴"
                 disabled={isScheduleMenuDisabled}
-                className={cn(
-                  "-m-1 shrink-0 rounded-md p-1 text-icon transition-colors",
-                  isScheduleMenuDisabled ? "cursor-not-allowed opacity-40" : "cursor-pointer hover:bg-fill-strong",
-                )}
+                className="ml-auto flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-icon transition-colors hover:bg-fill-strong disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <MenuDotHorizontalIcon size={20} />
               </DropdownMenuTrigger>
@@ -155,9 +105,7 @@ export function PlanDaySection({
           </div>
         ) : null}
       </div>
-      <section id={`${panelId}-panel`} aria-labelledby={`${panelId}-trigger`} hidden={!expanded}>
-        {children}
-      </section>
+      {children}
     </section>
   );
 }

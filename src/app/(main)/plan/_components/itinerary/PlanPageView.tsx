@@ -7,13 +7,12 @@ import { toast } from "sonner";
 import { useCreateRoomSchedule, useDeleteRoomSchedule, useRoomSchedules } from "@/hooks/useRooms";
 import { usePlanMapFocusStore } from "@/stores/plan-map-focus-store";
 import { useSessionStore } from "@/stores/session-store";
-import { usePlanItineraryExpandedStore } from "@/stores/plan-itinerary-expanded-store";
 import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
 
 import { dayNumberForInsertAfterDayIndex, mergeSchedulesWithPlaces, sortRoomSchedules } from "@/lib/plan/scheduleMerge";
+import { MAIN_CARD_INNER_PADDING_X_CLASS, MAIN_SCROLLBAR_GUTTER_CLASS } from "@/lib/layout-tokens";
 import { cn } from "@/lib/utils";
-import { MAIN_CARD_INNER_PADDING_X_CLASS } from "@/lib/layout-tokens";
-import { MainPageHeader } from "@/components/layout/MainPageHeader";
+import { usePlanDayFilter } from "@/stores/mobile-plan-day-filter-store";
 import { ConfirmDialog } from "@/components/settings/ConfirmDialog";
 
 import { planCopy } from "@/lib/plan/planCopy";
@@ -22,6 +21,7 @@ import { bucketMemberCount, toAnalyticsRoomRole } from "@/lib/analytics/context"
 import { AnalyticsEvents, trackAnalyticsEvent } from "@/lib/analytics/track";
 import { useMobileView } from "@/contexts/MobileViewContext";
 import { MobilePlanView } from "../mobile/MobilePlanView";
+import { PlanDayChipRow } from "../PlanDayChipRow";
 import { PlanScheduleDayBlock } from "./PlanScheduleDayBlock";
 
 export function PlanPageView() {
@@ -57,17 +57,15 @@ export function PlanPageView() {
   const scheduleList = useMemo(() => schedules ?? [], [schedules]);
   const sortedSchedules = useMemo(() => sortRoomSchedules(scheduleList), [scheduleList]);
 
-  const scheduleExpansionSyncKey = useMemo(() => sortedSchedules.map((s) => s.scheduleId).join(","), [sortedSchedules]);
-  const expansionRoomResetRevision = usePlanItineraryExpandedStore((s) => s.roomResetRevision);
+  const scheduleIds = useMemo(() => sortedSchedules.map((s) => s.scheduleId), [sortedSchedules]);
+  const scheduleIdsKey = scheduleIds.join(",");
 
   useLayoutEffect(() => {
-    const ids =
-      scheduleExpansionSyncKey.length > 0
-        ? scheduleExpansionSyncKey.split(",").map(Number).filter(Number.isFinite)
-        : [];
-    usePlanItineraryExpandedStore.getState().syncScheduleExpansionState(ids);
+    const ids = scheduleIdsKey.length > 0 ? scheduleIdsKey.split(",").map(Number).filter(Number.isFinite) : [];
     usePlanScheduleRouteVisibilityStore.getState().syncRouteVisibility(ids);
-  }, [scheduleExpansionSyncKey, expansionRoomResetRevision]);
+  }, [scheduleIdsKey]);
+
+  const [dayFilter, setDayFilter] = usePlanDayFilter(roomId, scheduleIds);
 
   const planDays = useMemo(
     () => (scheduleList.length > 0 ? mergeSchedulesWithPlaces(scheduleList) : []),
@@ -113,10 +111,6 @@ export function PlanPageView() {
 
   const showInitialLoading = Boolean(roomId.length > 0 && isPending && schedules === undefined);
 
-  const pageContentClassName = "overflow-x-auto pb-8";
-
-  const pageHeader = <MainPageHeader title="일정" description="여행 일정을 한 눈에 확인하세요." />;
-
   const deleteDayDialog = dayToDelete ? (
     <ConfirmDialog
       destructive
@@ -149,64 +143,51 @@ export function PlanPageView() {
     );
   }
 
-  if (showInitialLoading) {
-    return (
-      <div className={pageContentClassName}>
-        {pageHeader}
-        <PlanLoadingSkeleton />
-      </div>
-    );
-  }
+  const statusClassName = cn(
+    "rounded-xl border border-gray-border bg-white py-3 text-body-m-regular mobile:text-body-s-regular",
+    MAIN_CARD_INNER_PADDING_X_CLASS,
+  );
+
+  const visibleDays = planDays.flatMap((day, dayIndex) => {
+    const scheduleId = sortedSchedules[dayIndex]!.scheduleId;
+    if (dayFilter !== "all" && dayFilter !== scheduleId) return [];
+    return [
+      <PlanScheduleDayBlock
+        key={day.id}
+        roomId={roomId}
+        scheduleId={scheduleId}
+        title={day.dayLabel}
+        subtitle={day.dateLabel}
+        dateHeading={day.shortDateLabel}
+        onRequestDeleteSchedule={() => handleDeleteScheduleDay(dayIndex)}
+        onRequestInsertScheduleAfter={() => handleInsertScheduleAfter(dayIndex)}
+        isScheduleMenuDisabled={isCreatingSchedule || isDeletingSchedule}
+      />,
+    ];
+  });
 
   return (
     <>
-      <div className={pageContentClassName}>
-        {pageHeader}
-
-        <div className="flex flex-col gap-2.5">
+      <div className={cn("min-h-0 flex-1 overflow-y-auto bg-fill", MAIN_SCROLLBAR_GUTTER_CLASS)}>
+        {scheduleIds.length > 0 ? (
+          <PlanDayChipRow
+            scheduleIds={scheduleIds}
+            selected={dayFilter}
+            onSelect={setDayFilter}
+            className="sticky top-0 z-10 bg-fill px-5 py-4"
+          />
+        ) : null}
+        <div className="flex flex-col gap-2.5 px-5 pb-5">
+          {showInitialLoading ? <PlanLoadingSkeleton /> : null}
           {isError ? (
-            <p
-              className={cn(
-                "rounded-xl border border-gray-border bg-white py-3 text-body-m-regular mobile:text-body-s-regular text-primary",
-                MAIN_CARD_INNER_PADDING_X_CLASS,
-              )}
-            >
+            <p className={cn(statusClassName, "text-primary")}>
               일정 목록을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.
             </p>
           ) : null}
-
-          {!isError && planDays.length === 0 ? (
-            <p
-              className={cn(
-                "rounded-xl border border-gray-border bg-white py-3 text-body-m-regular mobile:text-body-s-regular text-dark-gray",
-                MAIN_CARD_INNER_PADDING_X_CLASS,
-              )}
-            >
-              {planCopy.scheduleEmpty}
-            </p>
+          {!showInitialLoading && !isError && planDays.length === 0 ? (
+            <p className={cn(statusClassName, "text-dark-gray")}>{planCopy.scheduleEmpty}</p>
           ) : null}
-
-          {planDays.length > 0 ? (
-            <div className="flex flex-col gap-2.5">
-              {planDays.map((day, dayIndex) => (
-                <PlanScheduleDayBlock
-                  key={day.id}
-                  roomId={roomId}
-                  scheduleId={sortedSchedules[dayIndex]!.scheduleId}
-                  title={day.dayLabel}
-                  subtitle={day.dateLabel}
-                  dateHeading={day.shortDateLabel}
-                  onRequestDeleteSchedule={
-                    sortedSchedules[dayIndex] ? () => handleDeleteScheduleDay(dayIndex) : undefined
-                  }
-                  onRequestInsertScheduleAfter={
-                    sortedSchedules[dayIndex] ? () => handleInsertScheduleAfter(dayIndex) : undefined
-                  }
-                  isScheduleMenuDisabled={isCreatingSchedule || isDeletingSchedule}
-                />
-              ))}
-            </div>
-          ) : null}
+          {visibleDays}
         </div>
       </div>
       {deleteDayDialog}

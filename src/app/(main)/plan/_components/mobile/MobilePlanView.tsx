@@ -10,7 +10,7 @@ import { planCopy } from "@/lib/plan/planCopy";
 import { dayNumberForInsertAfterDayIndex } from "@/lib/plan/scheduleMerge";
 import { useCreateRoomSchedule } from "@/hooks/useRooms";
 import { Chip } from "@/components/ui/chip";
-import { useMobilePlanDayFilterStore, type MobilePlanDayFilter } from "@/stores/mobile-plan-day-filter-store";
+import { usePlanDayFilter, type MobilePlanDayFilter } from "@/stores/mobile-plan-day-filter-store";
 
 import { MobilePlanDaySection } from "./MobilePlanDaySection";
 import { useMobileAddPlaceSearch } from "./useMobileAddPlaceSearch";
@@ -32,10 +32,10 @@ export function MobilePlanView({
   menuDisabled,
   onRequestDeleteDay,
 }: MobilePlanViewProps) {
-  const filter = useMobilePlanDayFilterStore((s) => s.filterByRoomId[roomId] ?? "all");
-  const setRoomFilter = useMobilePlanDayFilterStore((s) => s.setFilter);
-  const setFilter = (next: MobilePlanDayFilter) => setRoomFilter(roomId, next);
-  const activeFilter = filter !== "all" && !schedules.some((s) => s.scheduleId === filter) ? "all" : filter;
+  const [activeFilter, setFilter] = usePlanDayFilter(
+    roomId,
+    schedules.map((s) => s.scheduleId),
+  );
   const visibleSchedules = activeFilter === "all" ? schedules : schedules.filter((s) => s.scheduleId === activeFilter);
 
   const { mutateAsync: createSchedule, isPending: isCreatingDay } = useCreateRoomSchedule();

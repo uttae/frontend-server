@@ -115,7 +115,7 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
   const addControlsDisabled = isAdding;
 
   return (
-    <div>
+    <div className="flex flex-col gap-2.5">
       {isLoading ? <PlanLoadingSkeleton places /> : null}
 
       {isError ? (
@@ -130,65 +130,63 @@ export function PlanItinerary({ roomId, scheduleId }: PlanItineraryProps) {
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-0">
-        {places.map((place, index) => {
-          const insertIndex = index + 1;
-          const segmentActive = activeInsertIndex === insertIndex;
-          const nextItemId = places[index + 1]?.itemId;
+      {places.map((place, index) => {
+        const insertIndex = index + 1;
+        const segmentActive = activeInsertIndex === insertIndex;
+        const nextItemId = places[index + 1]?.itemId;
 
-          return (
-            <div key={place.id}>
-              <PlanPlaceCard
-                place={place}
-                itineraryItemCount={places.length}
-                displayOrderIndex={index + 1}
-                orderBadgeColor={orderBadgeColor}
-                scheduleTimeEdit={{ roomId, scheduleId }}
-              />
-              {index < places.length - 1 && typeof place.itemId === "number" && typeof nextItemId === "number" ? (
-                <PlanTravelSegment
-                  isActive={segmentActive}
-                  onActivate={() => setActiveInsertIndex((current) => (current === insertIndex ? null : insertIndex))}
-                  addDisabled={addControlsDisabled}
-                  showAddControls={segmentActive}
-                  addControls={
-                    <PlanAddPlaceControls
-                      coords={mapCenter}
-                      disabled={addControlsDisabled}
-                      onPickPrediction={(p) => void handlePickPrediction(p, insertIndex)}
-                      onOpenBookmark={() => setBookmarkModal({ insertIndex })}
-                    />
-                  }
-                >
-                  <PlanTravelTime
-                    contentOnly
-                    className="w-full"
-                    roomId={roomId}
-                    scheduleId={scheduleId}
-                    segmentSourceItemId={place.itemId}
-                    destinationItemId={nextItemId}
-                    scheduleFingerprint={scheduleFingerprint}
-                    travelMode={place.travelMode}
-                    originGooglePlaceId={place.googlePlaceId}
-                    originPlaceName={place.title}
-                    destinationGooglePlaceId={places[index + 1].googlePlaceId}
-                    destinationPlaceName={places[index + 1].title}
-                    routeQueryEnabled={
-                      placesData !== undefined &&
-                      !isFetchingPlaces &&
-                      routesBatchSettled &&
-                      existingItemIds.has(place.itemId) &&
-                      existingItemIds.has(nextItemId)
-                    }
+        return (
+          <div key={place.id} className="flex flex-col gap-2">
+            <PlanPlaceCard
+              place={place}
+              itineraryItemCount={places.length}
+              displayOrderIndex={index + 1}
+              orderBadgeColor={orderBadgeColor}
+              scheduleTimeEdit={{ roomId, scheduleId }}
+            />
+            {index < places.length - 1 && typeof place.itemId === "number" && typeof nextItemId === "number" ? (
+              <PlanTravelSegment
+                isActive={segmentActive}
+                onActivate={() => setActiveInsertIndex((current) => (current === insertIndex ? null : insertIndex))}
+                addDisabled={addControlsDisabled}
+                showAddControls={segmentActive}
+                addControls={
+                  <PlanAddPlaceControls
+                    coords={mapCenter}
+                    disabled={addControlsDisabled}
+                    onPickPrediction={(p) => void handlePickPrediction(p, insertIndex)}
+                    onOpenBookmark={() => setBookmarkModal({ insertIndex })}
                   />
-                </PlanTravelSegment>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
+                }
+              >
+                <PlanTravelTime
+                  contentOnly
+                  className="w-full"
+                  roomId={roomId}
+                  scheduleId={scheduleId}
+                  segmentSourceItemId={place.itemId}
+                  destinationItemId={nextItemId}
+                  scheduleFingerprint={scheduleFingerprint}
+                  travelMode={place.travelMode}
+                  originGooglePlaceId={place.googlePlaceId}
+                  originPlaceName={place.title}
+                  destinationGooglePlaceId={places[index + 1].googlePlaceId}
+                  destinationPlaceName={places[index + 1].title}
+                  routeQueryEnabled={
+                    placesData !== undefined &&
+                    !isFetchingPlaces &&
+                    routesBatchSettled &&
+                    existingItemIds.has(place.itemId) &&
+                    existingItemIds.has(nextItemId)
+                  }
+                />
+              </PlanTravelSegment>
+            ) : null}
+          </div>
+        );
+      })}
 
-      <div className="mt-4 flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
         <PlanAddPlaceControls
           coords={mapCenter}
           disabled={addControlsDisabled}
