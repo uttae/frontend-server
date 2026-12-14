@@ -170,7 +170,6 @@ export function AddFromBookmarkModal({
   );
 
   const openPlaceOnMap = useOpenPlaceOnMap();
-  const selectedCategoryColor = categories?.find((c) => c.categoryId === selectedCategoryId)?.colorCode;
 
   const handleOpenOnMap = useCallback(
     (googlePlaceId: string, preview: PlacePreview) => {
@@ -185,12 +184,12 @@ export function AddFromBookmarkModal({
           googlePlaceId: googlePlaceId.trim(),
           location: preview.location,
           fromBookmark: true,
-          bookmarkCategoryColor: selectedCategoryColor,
+          bookmarkCategoryId: selectedCategoryId ?? undefined,
         },
         { itinerarySource: "bookmark" },
       );
     },
-    [busy, onClose, openPlaceOnMap, selectedCategoryColor],
+    [busy, onClose, openPlaceOnMap, selectedCategoryId],
   );
 
   return (

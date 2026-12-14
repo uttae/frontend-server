@@ -44,7 +44,7 @@ import { useMapPinsFocusStore } from "@/stores/map-pins-focus-store";
 import { usePlanMapFocusStore } from "@/stores/plan-map-focus-store";
 import { usePlanItineraryStopNormalizedPlaceIds } from "@/hooks/usePlanItineraryStopNormalizedPlaceIds";
 import { useRoomDetail } from "@/hooks/useRoomDetail";
-import { useRoomsList } from "@/hooks/useRooms";
+import { useBookmarkCategories, useRoomsList } from "@/hooks/useRooms";
 import { RouteIcon } from "@/assets/icons";
 import { MapPinIcon } from "@/components/icons";
 import { MapPinWithPlaceName, MapPlaceName } from "@/components/map/MapPinWithPlaceName";
@@ -680,7 +680,11 @@ function SelectedPlaceMarker() {
     typeof selectedPlace?.googlePlaceId === "string" &&
     normalizeGooglePlaceResourceId(selectedPlace.googlePlaceId.trim()) ===
       normalizeGooglePlaceResourceId(planFocusGid.trim());
-  const bookmarkColor = selectedPlace?.fromBookmark ? selectedPlace.bookmarkCategoryColor?.trim() : undefined;
+  const roomId = useSessionStore((s) => s.currentRoomId);
+  const { data: bookmarkCategories } = useBookmarkCategories(roomId, { enabled: !!roomId });
+  const bookmarkColor = selectedPlace?.fromBookmark
+    ? bookmarkCategories?.find((c) => c.categoryId === selectedPlace.bookmarkCategoryId)?.colorCode.trim()
+    : undefined;
   let colorClass = "text-primary";
   if (selectedPlace?.fromBookmark) colorClass = bookmarkColor ? "" : "text-secondary";
   return (

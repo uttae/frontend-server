@@ -21,6 +21,7 @@ export type MapBookmarkPinsProps = {
 
 type BookmarkRowAugmented = {
   bookmarkId: number;
+  categoryId: number;
   googlePlaceId: string;
   colorCode: string;
 };
@@ -67,6 +68,7 @@ export function MapBookmarkPins({ roomId, enabled, hiddenNormalizedPlaceIds }: R
       const colorCode = categoryColorById.get(b.categoryId) ?? "#16a34a";
       out.push({
         bookmarkId: b.bookmarkId,
+        categoryId: b.categoryId,
         googlePlaceId: gid,
         colorCode,
       });
@@ -119,7 +121,7 @@ export function MapBookmarkPins({ roomId, enabled, hiddenNormalizedPlaceIds }: R
                 {
                   ...previewToSelectedPlacePayload(preview),
                   fromBookmark: true,
-                  bookmarkCategoryColor: row.colorCode,
+                  bookmarkCategoryId: row.categoryId,
                 },
                 {
                   analyticsSource: "bookmark",

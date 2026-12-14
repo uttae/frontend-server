@@ -188,7 +188,7 @@ export function BookmarkFolderDetailView({ folder }: { folder: BookmarkFolder })
                       googlePlaceId: row.googlePlaceId,
                       location: row.location,
                       fromBookmark: true,
-                      bookmarkCategoryColor: folder.color,
+                      bookmarkCategoryId: categoryIdOk,
                     },
                     { itinerarySource: "bookmark" },
                   );
