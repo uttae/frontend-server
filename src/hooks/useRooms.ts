@@ -197,7 +197,6 @@ export function useSchedulePlanPlaces(roomId: string | null, scheduleId: number 
   return useQuery({
     ...schedulePlanPlacesQueryOptions(queryClient, rid, sid),
     enabled: rid.length > 0 && typeof sid === "number" && Number.isFinite(sid) && schedulesHydrated,
-    refetchOnWindowFocus: false,
   });
 }
 

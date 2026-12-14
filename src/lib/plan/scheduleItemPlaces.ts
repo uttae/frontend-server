@@ -230,6 +230,7 @@ export function schedulePlanPlacesQueryOptions(queryClient: QueryClient, roomId:
     queryFn: async ({ signal }): Promise<PlanPlace[]> =>
       rid.length > 0 && scheduleId !== null ? fetchSchedulePlanPlaces(queryClient, rid, scheduleId, signal) : [],
     staleTime: Infinity,
+    refetchOnWindowFocus: (query) => query.state.isInvalidated,
     refetchOnMount: (query) => {
       const data = query.state.data;
       return data && planPlacesNeedPreviewEnrich(data) ? "always" : true;
