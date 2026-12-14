@@ -64,8 +64,6 @@ import type { OpenValue, RatingValue } from "./map-filters";
 export type MapRouteView = PlanItineraryRouteDay & {
   camera: { kind: "fit" | "pan" | "place"; seq: number };
   locations: ReadonlyArray<{ itemId: number; lat: number; lng: number }>;
-  expanded: boolean;
-  coverElement?: HTMLElement | null;
   candidate: {
     googlePlaceId: string;
     location: google.maps.LatLngLiteral | null;
@@ -270,7 +268,10 @@ function MapSearchResultPins() {
     )
       return;
     fittedItemsRef.current = items;
-    fitMapToLocations(map, items.map((item) => item.location));
+    fitMapToLocations(
+      map,
+      items.map((item) => item.location),
+    );
     return settleSearchSnapshotAfterMove(map);
   }, [map, isMobileDevice, pinsFocus, kind, status, items]);
 
@@ -646,8 +647,6 @@ function RouteViewMarkers({ routeView }: Readonly<{ routeView: MapRouteView }>) 
         camera={routeView.camera}
         locations={routeView.locations}
         focusedItemId={routeView.focusedItemId}
-        expanded={routeView.expanded}
-        coverElement={routeView.coverElement}
         candidate={routeView.candidate}
       />
       {routeView.candidate?.location ? (

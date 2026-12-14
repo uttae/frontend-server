@@ -60,7 +60,6 @@ export function MobilePlanReorderScreen({ scheduleId }: Readonly<{ scheduleId: n
   usePlanReorderLeaveGuard(reorder.hasChanges, reorder.isSaving, (proceed) =>
     setPendingDiscard({ kind: "leave", proceed }),
   );
-  const [sheetElement, setSheetElement] = useState<HTMLDivElement | null>(null);
   const [mapFocus, setMapFocus] = useState<MapFocus>({
     scheduleId: editingScheduleId,
     itemId: null,
@@ -112,8 +111,6 @@ export function MobilePlanReorderScreen({ scheduleId }: Readonly<{ scheduleId: n
     onStopClick: ignoreMapClick,
     camera: mapFocus.camera,
     locations,
-    expanded: false,
-    coverElement: sheetElement,
     candidate: null,
     onPlaceClick: ignoreMapClick,
     onCandidateClick: ignoreMapClick,
@@ -138,7 +135,6 @@ export function MobilePlanReorderScreen({ scheduleId }: Readonly<{ scheduleId: n
       <MapWithDetailPanel mobileInline routeView={routeView} />
       {schedule ? (
         <MobilePlanReorderSheet
-          ref={setSheetElement}
           roomId={rid}
           schedule={schedule}
           dayNumber={scheduleIds.indexOf(schedule.scheduleId) + 1}

@@ -200,14 +200,6 @@ export function useMobileRouteView({
     const kind = cameraKind ?? (entry.scheduleId === focused?.scheduleId ? "pan" : "fit");
     setFocus((prev) => ({ key: entry.key, index, camera: { kind, seq: prev.camera.seq + 1 } }));
   };
-  const setExpandedAndRecenter = (next: boolean) => {
-    setExpanded(next);
-    setFocus((prev) => ({
-      key: prev.key ?? focused?.key ?? null,
-      index: focusedIndex,
-      camera: { kind: "pan", seq: prev.camera.seq + 1 },
-    }));
-  };
 
   const closeCandidate = () => {
     if (!candidate) return;
@@ -250,7 +242,6 @@ export function useMobileRouteView({
       },
       camera: focus.key === null ? { kind: "place", seq: 0 } : focus.camera,
       locations,
-      expanded: isExpanded,
       candidate:
         ghostOnMap && candidate
           ? {
@@ -332,9 +323,9 @@ export function useMobileRouteView({
           expanded={isExpanded}
           onExpand={() => {
             if (index !== focusedIndex) focusEntry(index);
-            setExpandedAndRecenter(true);
+            setExpanded(true);
           }}
-          onCollapse={() => setExpandedAndRecenter(false)}
+          onCollapse={() => setExpanded(false)}
           detailActive={index === focusedIndex}
         />
       );
@@ -347,9 +338,9 @@ export function useMobileRouteView({
         expanded={isExpanded}
         onExpand={() => {
           if (index !== focusedIndex) focusEntry(index);
-          setExpandedAndRecenter(true);
+          setExpanded(true);
         }}
-        onCollapse={() => setExpandedAndRecenter(false)}
+        onCollapse={() => setExpanded(false)}
         onInsertBelow={() =>
           addPlace.open(
             entry.scheduleId,

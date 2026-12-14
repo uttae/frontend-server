@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { MenuHamburgerIcon } from "@/assets/icons";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
@@ -21,7 +21,6 @@ const CARD_GAP_PX = 16;
 const ignoreEdit = () => {};
 
 export function MobilePlanReorderSheet({
-  ref,
   roomId,
   schedule,
   dayNumber,
@@ -30,7 +29,6 @@ export function MobilePlanReorderSheet({
   actions,
   onShowOnMap,
 }: Readonly<{
-  ref: (element: HTMLDivElement | null) => void;
   roomId: string;
   schedule: RoomSchedule;
   dayNumber: number;
@@ -43,14 +41,7 @@ export function MobilePlanReorderSheet({
   const [heightPx, setHeightPx] = useState<number | null>(null);
   const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const popupRef = useRef<HTMLDivElement | null>(null);
-  const setPopup = useCallback(
-    (element: HTMLDivElement | null) => {
-      popupRef.current = element;
-      ref(element);
-    },
-    [ref],
-  );
+  const popupRef = useRef<HTMLDivElement>(null);
 
   const { data, isError } = useSchedulePlanPlaces(roomId, scheduleId);
   const draft = usePlanReorderDraftStore((s) => s.draftByRoomId[roomId]);
@@ -137,7 +128,7 @@ export function MobilePlanReorderSheet({
         onSnapPointChange={stayWhereReleased}
       >
         <DrawerContent
-          ref={setPopup}
+          ref={popupRef}
           className="h-[70dvh] rounded-t-2xl bg-fill shadow-[0_-2px_10px_0_rgb(31_34_41/0.1)] after:bg-fill"
           style={{
             paddingBottom: `min(${SHEET_MAX_HEIGHT} - ${SHEET_HANDLE_STRIP_PX}px, max(0px, var(--drawer-snap-point-offset, 0px) + var(--drawer-swipe-movement-y, 0px)))`,
