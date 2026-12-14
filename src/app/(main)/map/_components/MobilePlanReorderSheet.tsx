@@ -3,7 +3,6 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
 
 import { MenuHamburgerIcon } from "@/assets/icons";
-import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { useSchedulePlanPlaces } from "@/hooks/useRooms";
 import { usePlanReorderDrag } from "@/hooks/usePlanReorderDrag";
@@ -28,7 +27,7 @@ export function MobilePlanReorderSheet({
   dayNumber,
   badgeColor,
   isSaving,
-  onCommit,
+  actions,
   onShowOnMap,
 }: Readonly<{
   ref: (element: HTMLDivElement | null) => void;
@@ -37,7 +36,7 @@ export function MobilePlanReorderSheet({
   dayNumber: number;
   badgeColor: string;
   isSaving: boolean;
-  onCommit: () => void;
+  actions: ReactNode;
   onShowOnMap: (itemId: number) => void;
 }>) {
   const { scheduleId } = schedule;
@@ -151,15 +150,7 @@ export function MobilePlanReorderSheet({
               {dateLabel ? (
                 <span className="min-w-0 truncate text-label-l-emphasis text-text-subtle">{dateLabel}</span>
               ) : null}
-              <Button
-                variant="text"
-                className="ml-auto min-h-10 px-1.5 text-primary"
-                loading={isSaving}
-                loadingLabel="저장 중"
-                onClick={onCommit}
-              >
-                완료
-              </Button>
+              <div className="ml-auto flex shrink-0 items-center gap-1">{actions}</div>
             </div>
             <div
               ref={bodyRef}

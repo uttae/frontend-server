@@ -4,9 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { MapWithDetailPanel, type MapRouteView } from "@/components/map";
+import { Button } from "@/components/ui/button";
 import { useSelectedPlace } from "@/contexts/SelectedPlaceContext";
 import { useCurrentRoomId } from "@/hooks/use-room-id";
 import { usePlanReorder } from "@/hooks/usePlanReorder";
+import { usePlanReorderLeaveGuard } from "@/hooks/usePlanReorderLeaveGuard";
 import { usePrefetchScheduleRoutes } from "@/hooks/usePrefetchScheduleRoutes";
 import { useRoomSchedules, useSchedulePlanPlaces } from "@/hooks/useRooms";
 import { buildMapEditHref } from "@/lib/mobile-view";
@@ -16,7 +18,10 @@ import type { PlanPlace } from "@/lib/plan/types";
 import type { MobilePlanDayFilter } from "@/stores/mobile-plan-day-filter-store";
 
 import { PlanDayChipRow } from "@/app/(main)/plan/_components/PlanDayChipRow";
-import { PlanReorderDiscardDialog } from "@/app/(main)/plan/_components/PlanReorderDiscardDialog";
+import {
+  PlanReorderDiscardDialog,
+  type PlanReorderDiscard,
+} from "@/app/(main)/plan/_components/PlanReorderDiscardDialog";
 
 import { MobilePlanReorderSheet } from "./MobilePlanReorderSheet";
 
@@ -51,7 +56,10 @@ export function MobilePlanReorderScreen({ scheduleId }: Readonly<{ scheduleId: n
       else router.replace(buildMapEditHref(next));
     },
   });
-  const [pendingScheduleId, setPendingScheduleId] = useState<number | null>(null);
+  const [pendingDiscard, setPendingDiscard] = useState<PlanReorderDiscard | null>(null);
+  usePlanReorderLeaveGuard(reorder.hasChanges, reorder.isSaving, (proceed) =>
+    setPendingDiscard({ kind: "leave", proceed }),
+  );
   const [sheetElement, setSheetElement] = useState<HTMLDivElement | null>(null);
   const [mapFocus, setMapFocus] = useState<MapFocus>({
     scheduleId: editingScheduleId,
@@ -114,7 +122,7 @@ export function MobilePlanReorderScreen({ scheduleId }: Readonly<{ scheduleId: n
 
   const handleSelectDay = (next: MobilePlanDayFilter) => {
     if (next === "all" || next === editingScheduleId || reorder.isSaving) return;
-    if (reorder.hasChanges) setPendingScheduleId(next);
+    if (reorder.hasChanges) setPendingDiscard({ kind: "switch-day", scheduleId: next });
     else reorder.start(next);
   };
 
@@ -136,18 +144,38 @@ export function MobilePlanReorderScreen({ scheduleId }: Readonly<{ scheduleId: n
           dayNumber={scheduleIds.indexOf(schedule.scheduleId) + 1}
           badgeColor={dayColor}
           isSaving={reorder.isSaving}
-          onCommit={reorder.commit}
+          actions={
+            <>
+              <Button variant="text" disabled={reorder.isSaving} onClick={reorder.cancel} className="min-h-10 px-1.5">
+                취소
+              </Button>
+              <Button
+                variant="text"
+                loading={reorder.isSaving}
+                loadingLabel="저장 중"
+                onClick={reorder.commit}
+                className="min-h-10 px-1.5 text-primary"
+              >
+                완료
+              </Button>
+            </>
+          }
           onShowOnMap={showOnMap}
         />
       ) : null}
-      {pendingScheduleId !== null ? (
+      {pendingDiscard ? (
         <PlanReorderDiscardDialog
-          discard={{ kind: "switch-day", scheduleId: pendingScheduleId }}
+          discard={pendingDiscard}
           onConfirm={() => {
-            reorder.start(pendingScheduleId);
-            setPendingScheduleId(null);
+            if (pendingDiscard.kind === "switch-day") {
+              reorder.start(pendingDiscard.scheduleId);
+            } else {
+              reorder.discard();
+              pendingDiscard.proceed();
+            }
+            setPendingDiscard(null);
           }}
-          onCancel={() => setPendingScheduleId(null)}
+          onCancel={() => setPendingDiscard(null)}
         />
       ) : null}
     </div>

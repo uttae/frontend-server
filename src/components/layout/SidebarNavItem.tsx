@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { GuardedLink } from "./GuardedLink";
 import { SidebarPingBadge } from "./SidebarPingBadge";
 import { sidebarNavButtonClassName } from "./sidebarNavButton";
 import { SidebarIcon } from "./SidebarIcon";
@@ -27,7 +26,7 @@ export function SidebarNavItem({
 }: SidebarNavItemProps) {
   return (
     <div className="relative w-full">
-      <Link
+      <GuardedLink
         href={href}
         className={sidebarNavButtonClassName(isActive)}
         aria-label={label}
@@ -37,7 +36,7 @@ export function SidebarNavItem({
       >
         <SidebarIcon src={icon} isActive={isActive} />
         <span>{label}</span>
-      </Link>
+      </GuardedLink>
 
       {showPingBadge ? <SidebarPingBadge /> : null}
 

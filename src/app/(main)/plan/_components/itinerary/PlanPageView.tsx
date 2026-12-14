@@ -17,6 +17,7 @@ import { usePlanDayFilter, type MobilePlanDayFilter } from "@/stores/mobile-plan
 import { ConfirmDialog } from "@/components/settings/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { usePlanReorder } from "@/hooks/usePlanReorder";
+import { usePlanReorderLeaveGuard } from "@/hooks/usePlanReorderLeaveGuard";
 
 import { planCopy } from "@/lib/plan/planCopy";
 import { useRoomDetail } from "@/hooks/useRoomDetail";
@@ -27,8 +28,6 @@ import { MobilePlanView } from "../mobile/MobilePlanView";
 import { PlanDayChipRow } from "../PlanDayChipRow";
 import { PlanReorderDiscardDialog, type PlanReorderDiscard } from "../PlanReorderDiscardDialog";
 import { PlanScheduleDayBlock } from "./PlanScheduleDayBlock";
-
-const OUTSIDE_CLICK_SLOP_PX = 5;
 
 export function PlanPageView() {
   const { isMobileDevice } = useMobileView();
@@ -78,49 +77,7 @@ export function PlanPageView() {
   const { cancel: cancelReorder, isSaving: isSavingOrder, hasChanges: hasOrderChanges } = reorder;
   const [pendingDiscard, setPendingDiscard] = useState<PlanReorderDiscard | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const chipRowRef = useRef<HTMLDivElement>(null);
-  const editingDayRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (editingScheduleId === null || isSavingOrder || pendingDiscard !== null) return;
-    const isOutside = (event: MouseEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return false;
-      if (editingDayRef.current?.contains(target) || chipRowRef.current?.contains(target)) return false;
-      if (target.closest("[data-sonner-toaster]")) return false;
-      const onScrollbar =
-        target instanceof HTMLElement && target.clientWidth > 0 && event.offsetX >= target.clientWidth;
-      return !onScrollbar;
-    };
-    let pointerStart: { x: number; y: number } | null = null;
-    const onPointerDown = (event: PointerEvent) => {
-      pointerStart = { x: event.clientX, y: event.clientY };
-      if (!hasOrderChanges && isOutside(event)) cancelReorder();
-    };
-    const onClickCapture = (event: MouseEvent) => {
-      const start = pointerStart;
-      pointerStart = null;
-      const dragged =
-        start !== null && Math.hypot(event.clientX - start.x, event.clientY - start.y) > OUTSIDE_CLICK_SLOP_PX;
-      if (!hasOrderChanges || dragged || !isOutside(event)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      setPendingDiscard({ kind: "leave" });
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      if (hasOrderChanges) setPendingDiscard({ kind: "leave" });
-      else cancelReorder();
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("click", onClickCapture, true);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("click", onClickCapture, true);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [cancelReorder, editingScheduleId, hasOrderChanges, isSavingOrder, pendingDiscard]);
+  usePlanReorderLeaveGuard(hasOrderChanges, isSavingOrder, (proceed) => setPendingDiscard({ kind: "leave", proceed }));
 
   const handleSelectDay = (next: MobilePlanDayFilter) => {
     if (editingScheduleId === null) {
@@ -207,17 +164,16 @@ export function PlanPageView() {
     if (editingScheduleId !== null) {
       if (scheduleId !== editingScheduleId) return [];
       return [
-        <div key={day.id} ref={editingDayRef}>
-          <PlanScheduleDayBlock
-            roomId={roomId}
-            scheduleId={scheduleId}
-            title={day.dayLabel}
-            subtitle={day.dateLabel}
-            dateHeading={day.shortDateLabel}
-            reorder={{ scrollRef, disabled: isSavingOrder }}
-            isScheduleMenuDisabled
-          />
-        </div>,
+        <PlanScheduleDayBlock
+          key={day.id}
+          roomId={roomId}
+          scheduleId={scheduleId}
+          title={day.dayLabel}
+          subtitle={day.dateLabel}
+          dateHeading={day.shortDateLabel}
+          reorder={{ scrollRef, disabled: isSavingOrder }}
+          isScheduleMenuDisabled
+        />,
       ];
     }
     if (dayFilter !== "all" && dayFilter !== scheduleId) return [];
@@ -240,7 +196,7 @@ export function PlanPageView() {
     <>
       <div ref={scrollRef} className={cn("min-h-0 flex-1 overflow-y-auto bg-fill", MAIN_SCROLLBAR_GUTTER_CLASS)}>
         {scheduleIds.length > 0 ? (
-          <div ref={chipRowRef} className="sticky top-0 z-30 bg-fill px-5 py-4">
+          <div className="sticky top-0 z-30 bg-fill px-5 py-4">
             <PlanDayChipRow
               scheduleIds={scheduleIds}
               selected={editingScheduleId ?? dayFilter}
@@ -248,16 +204,21 @@ export function PlanPageView() {
               onSelect={handleSelectDay}
             >
               {editingScheduleId !== null ? (
-                <Button
-                  tone="brand"
-                  size="sm"
-                  loading={isSavingOrder}
-                  loadingLabel="저장 중"
-                  onClick={reorder.commit}
-                  className="shrink-0"
-                >
-                  완료
-                </Button>
+                <>
+                  <Button variant="outline" size="sm" disabled={isSavingOrder} onClick={cancelReorder}>
+                    취소
+                  </Button>
+                  <Button
+                    tone="brand"
+                    size="sm"
+                    loading={isSavingOrder}
+                    loadingLabel="저장 중"
+                    onClick={reorder.commit}
+                    className="shrink-0"
+                  >
+                    완료
+                  </Button>
+                </>
               ) : null}
             </PlanDayChipRow>
           </div>
@@ -280,8 +241,12 @@ export function PlanPageView() {
         <PlanReorderDiscardDialog
           discard={pendingDiscard}
           onConfirm={() => {
-            if (pendingDiscard.kind === "switch-day") reorder.start(pendingDiscard.scheduleId);
-            else cancelReorder();
+            if (pendingDiscard.kind === "switch-day") {
+              reorder.start(pendingDiscard.scheduleId);
+            } else {
+              reorder.discard();
+              pendingDiscard.proceed();
+            }
             setPendingDiscard(null);
           }}
           onCancel={() => setPendingDiscard(null)}

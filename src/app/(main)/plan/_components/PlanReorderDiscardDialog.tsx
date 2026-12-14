@@ -2,7 +2,7 @@
 
 import { ConfirmDialog } from "@/components/settings/ConfirmDialog";
 
-export type PlanReorderDiscard = { kind: "switch-day"; scheduleId: number } | { kind: "leave" };
+export type PlanReorderDiscard = { kind: "switch-day"; scheduleId: number } | { kind: "leave"; proceed: () => void };
 
 const COPY: Record<PlanReorderDiscard["kind"], { description?: string; confirmLabel: string }> = {
   "switch-day": { description: "다른 일차로 넘어갈까요?", confirmLabel: "넘어가기" },

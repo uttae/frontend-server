@@ -30,7 +30,7 @@ export function usePlanReorder({
   const setDraft = usePlanReorderDraftStore((s) => s.setDraft);
   const clearDraft = usePlanReorderDraftStore((s) => s.clearDraft);
   const { data: serverPlaces } = useSchedulePlanPlaces(roomId, editingScheduleId);
-  const { mutate: saveOrder, isPending: isSaving } = useSaveScheduleItemOrder();
+  const { mutateAsync: saveOrder, isPending: isSaving } = useSaveScheduleItemOrder();
 
   const serverItemIds = itemIdsOf(serverPlaces);
   const editingItemIds =
@@ -55,29 +55,34 @@ export function usePlanReorder({
     [onEditingScheduleChange, roomId, setDraft],
   );
 
-  const cancel = useCallback(() => {
-    clearDraft(roomId);
-    onEditingScheduleChange(null);
-  }, [clearDraft, onEditingScheduleChange, roomId]);
+  const discard = useCallback(() => clearDraft(roomId), [clearDraft, roomId]);
 
-  const commit = () => {
+  const cancel = useCallback(() => {
+    discard();
+    onEditingScheduleChange(null);
+  }, [discard, onEditingScheduleChange]);
+
+  const commit = async () => {
     if (editingScheduleId === null || isSaving) return;
     if (editingItemIds === null || !hasChanges) {
       cancel();
       return;
     }
-    saveOrder(
-      { roomId, scheduleId: editingScheduleId, itemIds: editingItemIds },
-      {
-        onSuccess: () => {
-          clearDraft(roomId);
-          onEditingScheduleChange(null);
-          toast.success("변경사항이 저장되었습니다.");
+    try {
+      await saveOrder(
+        { roomId, scheduleId: editingScheduleId, itemIds: editingItemIds },
+        {
+          onSuccess: () => {
+            discard();
+            onEditingScheduleChange(null);
+          },
         },
-        onError: () => toast.error("순서를 저장하지 못했어요. 다시 시도해 주세요."),
-      },
-    );
+      );
+      toast.success("변경사항이 저장되었습니다.");
+    } catch {
+      toast.error("순서를 저장하지 못했어요. 다시 시도해 주세요.");
+    }
   };
 
-  return { isSaving, hasChanges, start, cancel, commit };
+  return { isSaving, hasChanges, start, cancel, discard, commit };
 }

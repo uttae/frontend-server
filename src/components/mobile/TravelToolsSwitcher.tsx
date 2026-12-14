@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { GuardedLink } from "@/components/layout/GuardedLink";
 import { useCurrentRoomId } from "@/hooks/use-room-id";
 import { isPackingPath } from "@/lib/room-context-path";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,7 @@ export function TravelToolsSwitcher() {
     <nav aria-label="여행 도구 선택" className="shrink-0 border-b border-border">
       <div className="flex">
         {links.map(({ label, href, active }) => (
-          <Link
+          <GuardedLink
             key={label}
             href={href}
             aria-current={active ? "page" : undefined}
@@ -34,7 +34,7 @@ export function TravelToolsSwitcher() {
             )}
           >
             {label}
-          </Link>
+          </GuardedLink>
         ))}
       </div>
     </nav>
