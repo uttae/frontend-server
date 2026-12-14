@@ -17,6 +17,7 @@ function categoryToFolder(c: BookmarkCategory): BookmarkFolder {
     id: String(c.categoryId),
     title: c.name,
     color: c.colorCode,
+    icon: c.icon ?? null,
     placeCount: c.placeCount,
   };
 }

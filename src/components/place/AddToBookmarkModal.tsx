@@ -18,12 +18,13 @@ import { Spinner } from "@/components/ui/spinner";
 
 import { messageForBookmarkCategorySaveError } from "@/lib/api/errors";
 import { AddBookmarkModal } from "@/app/(main)/bookmark/_components/AddBookmarkModal";
-import { FolderRibbonIcon } from "@/app/(main)/bookmark/_components/FolderRibbonIcon";
+import { BookmarkFolderIcon } from "@/app/(main)/bookmark/_components/BookmarkFolderIcon";
 import { pickUniqueUntitledBookmarkCategoryName } from "@/lib/bookmark-untitled-category-name";
 import { useBookmarkCategories, useCreateBookmarkCategory, useCreateRoomBookmarksInCategories } from "@/hooks/useRooms";
 import { AnalyticsEvents, trackAnalyticsEvent, type ItinerarySource } from "@/lib/analytics/track";
 import { cn } from "@/lib/utils";
 import { useSessionStore } from "@/stores/session-store";
+import type { BookmarkFolderIconName } from "@/types/bookmark";
 
 const stopPropagation = (event: SyntheticEvent) => event.stopPropagation();
 const pointerBoundary = {
@@ -218,7 +219,7 @@ export function AddToBookmarkModal({ googlePlaceId, placeCategory, source, onClo
                           "disabled:opacity-60",
                         )}
                       >
-                        <FolderRibbonIcon color={c.colorCode} />
+                        <BookmarkFolderIcon color={c.colorCode} icon={c.icon ?? null} />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-body-l-emphasis mobile:text-body-m-emphasis font-medium text-neutral-900">
                             {c.name}

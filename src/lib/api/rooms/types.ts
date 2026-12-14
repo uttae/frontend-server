@@ -1,3 +1,4 @@
+import type { BookmarkFolderIconName } from "@/types/bookmark";
 import type { ServerChatMessageType } from "@/types/chat";
 
 export type RoomRole = "HOST" | "MEMBER";
@@ -108,6 +109,7 @@ export type BookmarkCategory = {
   roomId: string;
   name: string;
   colorCode: string;
+  icon?: BookmarkFolderIconName | null;
   createdBy: number;
   createdAt: string;
   placeCount: number;
