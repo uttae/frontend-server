@@ -41,7 +41,7 @@ export default function BookmarkFolderDetailPage() {
         <SetSectionMaxWidth value="s1" />
         <div className="space-y-3 py-10 text-center">
           <p className="text-body-m-regular mobile:text-body-s-regular text-primary">
-            {error instanceof Error ? error.message : "북마크 폴더를 불러오지 못했습니다."}
+            {error instanceof Error ? error.message : "북마크를 불러오지 못했습니다."}
           </p>
           <button
             type="button"
