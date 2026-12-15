@@ -18,7 +18,7 @@ export const HOME_BANNERS: readonly HomeBanner[] = [
   {
     id: "feedback",
     href: FEEDBACK_FORM_URL,
-    label: "피드백 남기기: 우때는 여러분의 피드백으로 더 좋은 여행계획 도구로 발전 중! (새 창)",
+    label: "피드백 남기기: 더 쉬운 여행 계획을 위해 여러분의 의견을 들려주세요 (새 창)",
     content: <FeedbackBanner />,
   },
 ];
