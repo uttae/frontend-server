@@ -1,17 +1,17 @@
 "use client";
 
-import { Bookmark } from "lucide-react";
 import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { AdvancedMarker } from "@vis.gl/react-google-maps";
 
+import { BookmarkFolderIcon } from "@/app/(main)/bookmark/_components/BookmarkFolderIcon";
 import { useSelectedPlace } from "@/contexts/SelectedPlaceContext";
 import { useAllRoomBookmarks, useBookmarkCategories } from "@/hooks/useRooms";
 import { normalizeGooglePlaceResourceId } from "@/lib/maps";
 import type { PlacePreview } from "@/lib/api/places";
+import type { BookmarkFolderIconName } from "@/types/bookmark";
 
 import { buildMapBookmarkPreviewPlan } from "./map-bookmark-preview-query";
-import { MAP_PIN_BORDER_STROKE, MAP_PIN_BORDER_STROKE_WIDTH, MAP_PIN_DISPLAY_SIZE_PX } from "./map-pin-stroke";
 
 export type MapBookmarkPinsProps = {
   roomId: string | null;
@@ -24,6 +24,7 @@ type BookmarkRowAugmented = {
   categoryId: number;
   googlePlaceId: string;
   colorCode: string;
+  icon: BookmarkFolderIconName | null;
 };
 
 function previewToSelectedPlacePayload(preview: PlacePreview) {
@@ -49,10 +50,10 @@ export function MapBookmarkPins({ roomId, enabled, hiddenNormalizedPlaceIds }: R
   } = useAllRoomBookmarks(roomId, { enabled: !!roomId });
 
   const categoryList = useMemo(() => categories ?? [], [categories]);
-  const categoryColorById = useMemo(() => {
-    const map = new Map<number, string>();
+  const categoryStyleById = useMemo(() => {
+    const map = new Map<number, { colorCode: string; icon: BookmarkFolderIconName | null }>();
     for (const cat of categoryList) {
-      map.set(cat.categoryId, cat.colorCode?.trim() || "#16a34a");
+      map.set(cat.categoryId, { colorCode: cat.colorCode?.trim() || "#16a34a", icon: cat.icon ?? null });
     }
     return map;
   }, [categoryList]);
@@ -65,16 +66,17 @@ export function MapBookmarkPins({ roomId, enabled, hiddenNormalizedPlaceIds }: R
     for (const b of allBookmarks) {
       const gid = typeof b.googlePlaceId === "string" ? b.googlePlaceId.trim() : "";
       if (!gid.length) continue;
-      const colorCode = categoryColorById.get(b.categoryId) ?? "#16a34a";
+      const style = categoryStyleById.get(b.categoryId);
       out.push({
         bookmarkId: b.bookmarkId,
         categoryId: b.categoryId,
         googlePlaceId: gid,
-        colorCode,
+        colorCode: style?.colorCode ?? "#16a34a",
+        icon: style?.icon ?? null,
       });
     }
     return out;
-  }, [allBookmarks, categoryColorById, listsSettled]);
+  }, [allBookmarks, categoryStyleById, listsSettled]);
 
   const previewPlan = useMemo(
     () => buildMapBookmarkPreviewPlan(flattenedBookmarks, hiddenNormalizedPlaceIds),
@@ -131,26 +133,12 @@ export function MapBookmarkPins({ roomId, enabled, hiddenNormalizedPlaceIds }: R
               );
             }}
           >
-            <span
-              className="flex items-center justify-center drop-shadow-md"
-              style={{
-                color: row.colorCode,
-                width: MAP_PIN_DISPLAY_SIZE_PX,
-                height: MAP_PIN_DISPLAY_SIZE_PX,
-              }}
-            >
-              <Bookmark
-                style={{
-                  width: MAP_PIN_DISPLAY_SIZE_PX,
-                  height: MAP_PIN_DISPLAY_SIZE_PX,
-                }}
-                fill="currentColor"
-                stroke={MAP_PIN_BORDER_STROKE}
-                strokeWidth={MAP_PIN_BORDER_STROKE_WIDTH}
-                strokeLinejoin="round"
-                aria-hidden
-              />
-            </span>
+            <BookmarkFolderIcon
+              color={row.colorCode}
+              icon={row.icon}
+              size="md"
+              className="ring-2 ring-white drop-shadow-md"
+            />
           </AdvancedMarker>
         );
       })}

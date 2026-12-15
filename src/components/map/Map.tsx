@@ -46,6 +46,8 @@ import { usePlanItineraryStopNormalizedPlaceIds } from "@/hooks/usePlanItinerary
 import { useRoomDetail } from "@/hooks/useRoomDetail";
 import { useBookmarkCategories, useRoomsList } from "@/hooks/useRooms";
 import { RouteIcon } from "@/assets/icons";
+import { BOOKMARK_FOLDER_ICON_GLYPHS } from "@/app/(main)/bookmark/_components/BookmarkFolderIcon";
+import { BOOKMARK_FOLDER_DEFAULT_ICON } from "@/types/bookmark";
 import { MapPinIcon } from "@/components/icons";
 import { MapPinWithPlaceName, MapPlaceName } from "@/components/map/MapPinWithPlaceName";
 import { MapBookmarkPins } from "./MapBookmarkPins";
@@ -682,8 +684,12 @@ function SelectedPlaceMarker() {
       normalizeGooglePlaceResourceId(planFocusGid.trim());
   const roomId = useSessionStore((s) => s.currentRoomId);
   const { data: bookmarkCategories } = useBookmarkCategories(roomId, { enabled: !!roomId });
-  const bookmarkColor = selectedPlace?.fromBookmark
-    ? bookmarkCategories?.find((c) => c.categoryId === selectedPlace.bookmarkCategoryId)?.colorCode.trim()
+  const bookmarkCategory = selectedPlace?.fromBookmark
+    ? bookmarkCategories?.find((c) => c.categoryId === selectedPlace.bookmarkCategoryId)
+    : undefined;
+  const bookmarkColor = bookmarkCategory?.colorCode.trim();
+  const bookmarkGlyph = selectedPlace?.fromBookmark
+    ? BOOKMARK_FOLDER_ICON_GLYPHS[bookmarkCategory?.icon ?? BOOKMARK_FOLDER_DEFAULT_ICON]
     : undefined;
   let colorClass = "text-primary";
   if (selectedPlace?.fromBookmark) colorClass = bookmarkColor ? "" : "text-secondary";
@@ -701,7 +707,7 @@ function SelectedPlaceMarker() {
               className={`block drop-shadow-md ${colorClass}`}
               style={bookmarkColor ? { color: bookmarkColor } : undefined}
             >
-              <MapPinIcon size={MAP_PIN_SELECTED_DISPLAY_SIZE_PX} {...mapPinBodyBorderProps} />
+              <MapPinIcon size={MAP_PIN_SELECTED_DISPLAY_SIZE_PX} glyph={bookmarkGlyph} {...mapPinBodyBorderProps} />
             </span>
             {!isMobileDevice ? <MapPlaceName name={selectedPlace.name} /> : null}
           </div>

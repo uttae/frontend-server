@@ -28,6 +28,7 @@ const bookmarkFolderIconVariants = cva("flex shrink-0 items-center justify-cente
   variants: {
     size: {
       lg: "size-9 rounded-[16px]",
+      md: "size-7 rounded-[12px]",
       sm: "size-5 rounded-[9px]",
     },
   },
@@ -38,6 +39,7 @@ const glyphVariants = cva("[&_path]:stroke-icon-inverse", {
   variants: {
     size: {
       lg: "size-6",
+      md: "size-[18px]",
       sm: "size-3",
     },
   },
