@@ -85,6 +85,8 @@ export function MapPlaceSearchInput({
   const containerRef = useRef<HTMLDivElement>(null);
   const currentScope = useRef(scopeKey);
   const setFocusInput = useDesktopMapSearchStore((s) => s.setFocusInput);
+  const calloutRequest = useDesktopMapSearchStore((s) => s.calloutRequest);
+  const [shownCallout, setShownCallout] = useState(calloutRequest);
 
   useEffect(() => {
     if (!collapsible) return;
@@ -250,6 +252,7 @@ export function MapPlaceSearchInput({
   }, [suggestions]);
   const rows = suggestions?.query === value ? suggestions.items : [];
   const showDropdown = open && Boolean(value.trim());
+  const showCallout = collapsible && !mobile && calloutRequest > shownCallout;
   const appearance = INPUT_STYLES[mobile ? "mobile" : "desktop"];
   if (collapsible && !expanded)
     return (
@@ -358,6 +361,7 @@ export function MapPlaceSearchInput({
           ) : null}
         </SearchBar>
       </form>
+      {showCallout ? <SearchCallout key={calloutRequest} onFinish={() => setShownCallout(calloutRequest)} /> : null}
       {showDropdown ? (
         <SearchSuggestions
           listId={listId}
@@ -373,6 +377,18 @@ export function MapPlaceSearchInput({
     </div>
   );
 }
+function SearchCallout({ onFinish }: Readonly<{ onFinish: () => void }>) {
+  return (
+    <p
+      role="status"
+      onAnimationEnd={onFinish}
+      className="pointer-events-none absolute left-0 top-[calc(100%+12px)] whitespace-nowrap rounded-lg bg-primary px-3.5 py-2.25 text-label-s-emphasis text-text-inverse shadow-[0_6px_16px_rgb(1_131_255/0.28)] before:absolute before:left-[22px] before:top-[-5px] before:size-2.5 before:rotate-45 before:rounded-[2px] before:bg-inherit before:content-[''] motion-safe:animate-search-callout motion-reduce:animate-search-callout-fade"
+    >
+      여기서 장소를 찾아 북마크에 저장하세요
+    </p>
+  );
+}
+
 function SearchSuggestions({
   listId,
   active,

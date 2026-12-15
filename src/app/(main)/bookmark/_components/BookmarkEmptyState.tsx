@@ -24,7 +24,15 @@ export function BookmarkEmptyState() {
             장소 추가하기
           </Link>
         ) : (
-          <Button variant="weak" size="sm" onClick={() => useDesktopMapSearchStore.getState().focusInput?.()}>
+          <Button
+            variant="weak"
+            size="sm"
+            onClick={() => {
+              const { focusInput, requestCallout } = useDesktopMapSearchStore.getState();
+              focusInput?.();
+              requestCallout();
+            }}
+          >
             <LocationAddIcon data-icon="inline-start" />
             장소 추가하기
           </Button>
