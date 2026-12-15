@@ -30,6 +30,7 @@ let host: HTMLDivElement, root: Root;
 const callout = () => host.querySelector<HTMLElement>('[role="status"]');
 const addButton = () =>
   [...host.querySelectorAll<HTMLElement>("button")].find((button) => button.textContent?.includes("장소 추가하기"))!;
+const openSearchButton = () => host.querySelector<HTMLElement>('[aria-label="장소 검색 열기"]')!;
 
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -108,6 +109,19 @@ it("안내 말풍선은 애니메이션이 끝나면 사라지고 다시 누르�
   await act(async () => addButton().click());
   expect(callout()?.textContent).toBe(CALLOUT_TEXT);
   expect(callout()).not.toBe(shown);
+});
+
+it("말풍선이 떠 있을 때 바깥을 클릭해 검색창이 접히면 다시 펼쳐도 말풍선이 뜨지 않는다", async () => {
+  await renderBookmarkWithSearch();
+  await act(async () => addButton().click());
+  expect(callout()).not.toBeNull();
+
+  await act(async () => void document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })));
+  expect(callout()).toBeNull();
+
+  await act(async () => openSearchButton().click());
+  expect(host.querySelector("input")).not.toBeNull();
+  expect(callout()).toBeNull();
 });
 
 it("안내 말풍선은 자동완성 드롭다운보다 아래 층에 그려진다", async () => {
