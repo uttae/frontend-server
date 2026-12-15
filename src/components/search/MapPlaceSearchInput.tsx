@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useId, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { MapSearchIcon } from "@/components/map/MapSearchIcon";
 import { SearchIcon } from "@/assets/icons";
@@ -86,7 +86,11 @@ export function MapPlaceSearchInput({
   const currentScope = useRef(scopeKey);
   const setFocusInput = useDesktopMapSearchStore((s) => s.setFocusInput);
   const calloutRequest = useDesktopMapSearchStore((s) => s.calloutRequest);
-  const [shownCallout, setShownCallout] = useState(calloutRequest);
+  const clearCallout = useDesktopMapSearchStore((s) => s.clearCallout);
+  const collapse = useCallback(() => {
+    setExpanded(false);
+    clearCallout();
+  }, [clearCallout]);
 
   useEffect(() => {
     if (!collapsible) return;
@@ -100,11 +104,11 @@ export function MapPlaceSearchInput({
   useEffect(() => {
     if (!collapsible || mobile || !expanded || value.trim()) return;
     const dismissOutside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !containerRef.current?.contains(event.target)) setExpanded(false);
+      if (event.target instanceof Node && !containerRef.current?.contains(event.target)) collapse();
     };
     document.addEventListener("pointerdown", dismissOutside);
     return () => document.removeEventListener("pointerdown", dismissOutside);
-  }, [collapsible, mobile, expanded, value]);
+  }, [collapsible, mobile, expanded, value, collapse]);
 
   function cancel() {
     generation.current += 1;
@@ -252,7 +256,7 @@ export function MapPlaceSearchInput({
   }, [suggestions]);
   const rows = suggestions?.query === value ? suggestions.items : [];
   const showDropdown = open && Boolean(value.trim());
-  const showCallout = collapsible && !mobile && calloutRequest > shownCallout;
+  const showCallout = collapsible && !mobile && calloutRequest > 0;
   const appearance = INPUT_STYLES[mobile ? "mobile" : "desktop"];
   if (collapsible && !expanded)
     return (
@@ -314,7 +318,7 @@ export function MapPlaceSearchInput({
               setSuggestions(null);
               onInvalidate();
               setOpen(false);
-              if (collapsible && !mobile && !value.trim()) setExpanded(false);
+              if (collapsible && !mobile && !value.trim()) collapse();
             }}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing) return;
@@ -339,7 +343,7 @@ export function MapPlaceSearchInput({
                 onInvalidate();
                 setOpen(false);
                 if (collapsible && !value.trim()) {
-                  flushSync(() => setExpanded(false));
+                  flushSync(() => collapse());
                   triggerRef.current?.focus();
                 }
               }
@@ -361,7 +365,7 @@ export function MapPlaceSearchInput({
           ) : null}
         </SearchBar>
       </form>
-      {showCallout ? <SearchCallout key={calloutRequest} onFinish={() => setShownCallout(calloutRequest)} /> : null}
+      {showCallout ? <SearchCallout key={calloutRequest} onFinish={clearCallout} /> : null}
       {showDropdown ? (
         <SearchSuggestions
           listId={listId}
@@ -382,7 +386,7 @@ function SearchCallout({ onFinish }: Readonly<{ onFinish: () => void }>) {
     <p
       role="status"
       onAnimationEnd={onFinish}
-      className="pointer-events-none absolute left-0 top-[calc(100%+12px)] whitespace-nowrap rounded-lg bg-primary px-3.5 py-2.25 text-label-s-emphasis text-text-inverse shadow-[0_6px_16px_rgb(1_131_255/0.28)] before:absolute before:left-[22px] before:top-[-5px] before:size-2.5 before:rotate-45 before:rounded-[2px] before:bg-inherit before:content-[''] motion-safe:animate-search-callout motion-reduce:animate-search-callout-fade"
+      className="pointer-events-none absolute left-0 top-[calc(100%+12px)] whitespace-nowrap rounded-lg bg-primary px-3.5 py-2.25 text-caption-l-emphasis text-text-inverse shadow-[0_6px_16px_rgb(1_131_255/0.28)] before:absolute before:left-[22px] before:top-[-5px] before:size-2.5 before:rotate-45 before:rounded-[2px] before:bg-inherit before:content-[''] motion-safe:animate-search-callout motion-reduce:animate-search-callout-fade"
     >
       여기서 장소를 찾아 북마크에 저장하세요
     </p>

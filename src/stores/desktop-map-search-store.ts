@@ -5,6 +5,7 @@ type DesktopMapSearchState = {
   setFocusInput: (fn: (() => void) | null) => void;
   calloutRequest: number;
   requestCallout: () => void;
+  clearCallout: () => void;
 };
 
 export const useDesktopMapSearchStore = create<DesktopMapSearchState>((set) => ({
@@ -12,4 +13,5 @@ export const useDesktopMapSearchStore = create<DesktopMapSearchState>((set) => (
   setFocusInput: (focusInput) => set({ focusInput }),
   calloutRequest: 0,
   requestCallout: () => set((state) => ({ calloutRequest: state.calloutRequest + 1 })),
+  clearCallout: () => set({ calloutRequest: 0 }),
 }));
