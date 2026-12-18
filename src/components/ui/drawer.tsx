@@ -2,7 +2,7 @@
 
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { cva, type VariantProps } from "class-variance-authority";
-import { createContext, use, type ComponentProps, type TouchEvent } from "react";
+import { createContext, use, useMemo, type ComponentProps, type TouchEvent } from "react";
 
 import { CloseIcon } from "@/assets/icons";
 import { cn } from "@/lib/utils";
@@ -15,20 +15,34 @@ function ignoreSwipeOnControl(event: TouchEvent<HTMLDivElement>) {
   event.target.closest(SWIPE_IGNORE_TARGETS)?.setAttribute("data-base-ui-swipe-ignore", "");
 }
 
-const DrawerCloseDisabledContext = createContext(false);
+const DrawerOptionsContext = createContext({ closeDisabled: false, nonModal: false, snaps: false });
 const DrawerCloseLabelContext = createContext("닫기");
+
+type DrawerSnapPoint = DrawerPrimitive.Root.SnapPoint;
 
 type DrawerProps = Omit<
   DrawerPrimitive.Root.Props,
-  "swipeDirection" | "snapPoints" | "snapPoint" | "defaultSnapPoint" | "onSnapPointChange" | "snapToSequentialPoints"
+  "swipeDirection" | "defaultSnapPoint" | "snapToSequentialPoints"
 > & {
   closeDisabled?: boolean;
 };
 
-function Drawer({ closeDisabled = false, onOpenChange, ...props }: Readonly<DrawerProps>) {
+function Drawer({
+  closeDisabled = false,
+  modal = true,
+  snapPoints,
+  onOpenChange,
+  onSnapPointChange,
+  ...props
+}: Readonly<DrawerProps>) {
+  const lowestSnapPoint = snapPoints?.[0];
+  const snaps = lowestSnapPoint !== undefined;
+  const options = useMemo(() => ({ closeDisabled, nonModal: modal === false, snaps }), [closeDisabled, modal, snaps]);
   return (
-    <DrawerCloseDisabledContext value={closeDisabled}>
+    <DrawerOptionsContext value={options}>
       <DrawerPrimitive.Root
+        modal={modal}
+        snapPoints={snapPoints}
         onOpenChange={(open, eventDetails) => {
           const isEscapeUsedInside = eventDetails.reason === "escape-key" && eventDetails.event.defaultPrevented;
           if (!open && (closeDisabled || isEscapeUsedInside)) {
@@ -37,9 +51,17 @@ function Drawer({ closeDisabled = false, onOpenChange, ...props }: Readonly<Draw
           }
           onOpenChange?.(open, eventDetails);
         }}
+        onSnapPointChange={(snapPoint, eventDetails) => {
+          if (snapPoint === null && closeDisabled && lowestSnapPoint !== undefined) {
+            eventDetails.cancel();
+            onSnapPointChange?.(lowestSnapPoint, eventDetails);
+            return;
+          }
+          onSnapPointChange?.(snapPoint, eventDetails);
+        }}
         {...props}
       />
-    </DrawerCloseDisabledContext>
+    </DrawerOptionsContext>
   );
 }
 
@@ -48,12 +70,12 @@ function DrawerTrigger(props: Readonly<DrawerPrimitive.Trigger.Props>) {
 }
 
 function DrawerClose({ disabled, ...props }: Readonly<DrawerPrimitive.Close.Props>) {
-  const closeDisabled = use(DrawerCloseDisabledContext);
+  const { closeDisabled } = use(DrawerOptionsContext);
   return <DrawerPrimitive.Close data-slot="drawer-close" disabled={closeDisabled || disabled} {...props} />;
 }
 
 const drawerPopupVariants = cva(
-  "relative flex w-full flex-col rounded-t-[20px] bg-fill-elevate pb-[max(12px,env(safe-area-inset-bottom))] text-text outline-hidden [transform:translateY(var(--drawer-swipe-movement-y,0px))] transition-transform duration-200 ease-[ease] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-12 after:bg-fill-elevate data-swiping:select-none data-swiping:duration-0 data-starting-style:[transform:translateY(calc(100%+2px))] data-ending-style:[transform:translateY(calc(100%+2px))] data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*200ms)] data-ending-style:data-swiping:duration-[calc(var(--drawer-swipe-strength,1)*200ms)] motion-reduce:transition-none",
+  "relative flex w-full flex-col rounded-t-[20px] bg-fill-elevate pb-[max(12px,env(safe-area-inset-bottom))] text-text outline-hidden [transform:translateY(calc(var(--drawer-snap-point-offset,0px)_+_var(--drawer-swipe-movement-y,0px)))] transition-transform duration-200 ease-[ease] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-12 after:bg-fill-elevate data-swiping:select-none data-swiping:duration-0 data-starting-style:[transform:translateY(calc(100%+2px))] data-ending-style:[transform:translateY(calc(100%+2px))] data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*200ms)] data-ending-style:data-swiping:duration-[calc(var(--drawer-swipe-strength,1)*200ms)] motion-reduce:transition-none",
   {
     variants: {
       size: {
@@ -71,33 +93,43 @@ type DrawerContentProps = Omit<DrawerPrimitive.Popup.Props, "className"> &
   VariantProps<typeof drawerPopupVariants> & {
     closeLabel?: string;
     className?: string;
+    container?: DrawerPrimitive.Portal.Props["container"];
   };
 
 function DrawerContent({
   className,
   closeLabel = "닫기",
   size,
+  container,
   children,
   onTouchStartCapture,
   ...props
 }: Readonly<DrawerContentProps>) {
-  const closeDisabled = use(DrawerCloseDisabledContext);
+  const { closeDisabled, nonModal, snaps } = use(DrawerOptionsContext);
   return (
-    <DrawerPrimitive.Portal data-slot="drawer-portal">
-      <DrawerPrimitive.Backdrop
-        forceRender
-        data-slot="drawer-overlay"
-        className="fixed inset-0 z-50 min-h-dvh bg-[var(--gray-950)]/20 opacity-[calc(1-var(--drawer-swipe-progress,0))] data-swipe-dismiss:opacity-0"
-      />
-      <DrawerPrimitive.Viewport data-slot="drawer-viewport" className="fixed inset-0 z-50 flex flex-col justify-end">
+    <DrawerPrimitive.Portal data-slot="drawer-portal" container={container}>
+      {nonModal ? null : (
+        <DrawerPrimitive.Backdrop
+          forceRender
+          data-slot="drawer-overlay"
+          className="fixed inset-0 z-50 min-h-dvh bg-[var(--gray-950)]/20 opacity-[calc(1-var(--drawer-swipe-progress,0))] data-swipe-dismiss:opacity-0"
+        />
+      )}
+      <DrawerPrimitive.Viewport
+        data-slot="drawer-viewport"
+        className={cn(
+          "fixed inset-x-0 top-0 flex flex-col justify-end",
+          nonModal ? "pointer-events-none bottom-[var(--mobile-main-tabs-height,0px)] z-20" : "bottom-0 z-50",
+        )}
+      >
         <DrawerPrimitive.Popup
           data-slot="drawer-content"
-          data-base-ui-swipe-ignore={closeDisabled ? "" : undefined}
+          data-base-ui-swipe-ignore={closeDisabled && !snaps ? "" : undefined}
           onTouchStartCapture={(event) => {
             ignoreSwipeOnControl(event);
             onTouchStartCapture?.(event);
           }}
-          className={cn(drawerPopupVariants({ size }), className)}
+          className={cn(drawerPopupVariants({ size }), nonModal && "pointer-events-auto", className)}
           {...props}
         >
           <div aria-hidden data-slot="drawer-handle" className="flex shrink-0 justify-center pt-3 pb-1">
@@ -114,7 +146,7 @@ function DrawerContent({
 
 function DrawerHeader({ className, children, ...props }: Readonly<ComponentProps<"div">>) {
   const closeLabel = use(DrawerCloseLabelContext);
-  const closeDisabled = use(DrawerCloseDisabledContext);
+  const { closeDisabled } = use(DrawerOptionsContext);
   return (
     <div
       data-slot="drawer-header"
@@ -180,6 +212,7 @@ function DrawerFooter({ className, ...props }: Readonly<ComponentProps<"div">>) 
   );
 }
 
+export type { DrawerSnapPoint };
 export {
   Drawer,
   DrawerTrigger,

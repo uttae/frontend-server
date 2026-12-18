@@ -45,7 +45,7 @@ it("shows the length error under the title on submit and saves the trimmed title
     await modal.typeTitle("  맛집  ");
     expect(modal.titleInput.hasAttribute("aria-invalid")).toBe(false);
     await modal.submit();
-    expect(onSave).toHaveBeenCalledWith({ title: "맛집", color: "#EAB308" });
+    expect(onSave).toHaveBeenCalledWith({ title: "맛집", color: "#FF545B", icon: "BOOKMARK" });
   } finally {
     await modal.unmount();
   }

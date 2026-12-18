@@ -397,7 +397,6 @@ export function ExpenseEntryButton({
   return (
     <button
       type="button"
-      data-plan-card-no-drag
       disabled={context.busy}
       aria-label={`${scopeLabel} ${context.list.isSuccess && !scoped.length ? "비용 추가" : "비용 목록 열기"}`}
       aria-describedby={scheduleItemId === undefined ? undefined : summaryId}

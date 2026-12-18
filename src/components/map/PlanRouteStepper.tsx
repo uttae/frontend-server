@@ -12,6 +12,7 @@ import {
   planPlaceFocusTarget,
   usePlanMapFocusStore,
 } from "@/stores/plan-map-focus-store";
+import { placesInDraftOrder, usePlanReorderDraftStore } from "@/stores/plan-reorder-draft-store";
 
 const STEP_BUTTON_CLASS =
   "flex h-full w-12 items-center justify-center rounded-full text-primary transition-colors enabled:cursor-pointer enabled:hover:bg-fill enabled:active:bg-fill-strong disabled:text-icon-disabled focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary";
@@ -25,14 +26,17 @@ export function PlanRouteStepper({ roomId }: Readonly<{ roomId: string | null }>
   const focusPlace = usePlanMapFocusStore((s) => s.focusPlace);
   const scheduleId = focus?.scheduleId ?? null;
 
-  const { data: places = [] } = useQuery({
+  const { data: serverPlaces = [] } = useQuery({
     ...schedulePlanPlacesQueryOptions(queryClient, rid, scheduleId),
     enabled: rid.length > 0 && scheduleId !== null && schedulesHydrated,
     refetchOnWindowFocus: false,
   });
+  const draft = usePlanReorderDraftStore((s) => s.draftByRoomId[rid]);
 
+  if (scheduleId === null) return null;
+  const places = placesInDraftOrder(serverPlaces, draft, scheduleId);
   const index = focus ? places.findIndex((place) => place.itemId === focus.itemId) : -1;
-  if (scheduleId === null || index < 0) return null;
+  if (index < 0) return null;
 
   const current = index + 1;
   const total = places.length;

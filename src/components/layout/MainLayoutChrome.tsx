@@ -50,7 +50,6 @@ export function MainLayoutChrome({ children }: { children: ReactNode }) {
   const keepDesktopMap = !isMobileDevice && roomId && (showDesktopMap || mapMountedRoom === roomId);
   const isPlanRoute = isPlanPathname(pathname);
   const showMobileSurface = isMobileDevice && (isMobileMapPathname(pathname) || isChatPathname(pathname));
-  const showMobileSchedule = isMobileDevice && isPlanRoute;
   const mobileBack = getMobileBackLink(pathname, isMobileDevice);
 
   const legacyViewPath = isMobileDevice && isPlanRoute ? legacyPlanViewPath(searchParams.get("view")) : null;
@@ -71,9 +70,7 @@ export function MainLayoutChrome({ children }: { children: ReactNode }) {
               {isMobileDevice && (pathname === "/cost" || isPackingRoute) ? <TravelToolsSwitcher /> : null}
               <section className="flex min-h-0 w-full min-w-0 flex-1 overflow-hidden">
                 {!isMobileDevice ? <SideBar /> : null}
-                <MainContentScrollArea
-                  fill={isPackingRoute || showMobileSurface || showMobileSchedule || showDesktopChat}
-                >
+                <MainContentScrollArea fill={isPackingRoute || showMobileSurface || isPlanRoute || showDesktopChat}>
                   {legacyViewPath ? null : children}
                 </MainContentScrollArea>
               </section>

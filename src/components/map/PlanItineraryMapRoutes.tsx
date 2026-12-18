@@ -1,17 +1,20 @@
 "use client";
 
-import { AdvancedMarker, Polyline } from "@vis.gl/react-google-maps";
+import { AdvancedMarker, Polyline, useMap } from "@vis.gl/react-google-maps";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
-import { useMemo, type JSX } from "react";
+import { useEffect, useMemo, useRef, type JSX } from "react";
 
 import { useMobileView } from "@/contexts/MobileViewContext";
 import { useSelectedPlace } from "@/contexts/SelectedPlaceContext";
-import { useRoomSchedules, useScheduleItemMoveSavingDays } from "@/hooks/useRooms";
+import { usePlanItineraryMapDays } from "@/hooks/usePlanItineraryMapDays";
+import { useScheduleRouteColors } from "@/hooks/useScheduleRouteColors";
+import { useRoomSchedules } from "@/hooks/useRooms";
 import {
   buildPlanItineraryRouteConnectorDotIcons,
   buildPlanItineraryRouteConnectorPaths,
   buildPlanItineraryRouteArrowIcons,
   decodeOrientedPlanItinerarySegmentPath,
+  fitMapToLocations,
   normalizeGooglePlaceResourceId,
 } from "@/lib/maps";
 import {
@@ -20,15 +23,17 @@ import {
 } from "@/lib/plan/scheduleItemRoutePersistedQuery";
 import { schedulePlacesFingerprint } from "@/lib/plan/planTravelLocalStorage";
 import { schedulePlanPlacesQueryOptions } from "@/lib/plan/scheduleItemPlaces";
-import { scheduleIdsToRouteColors, sortedScheduleIdsForRouteColors } from "@/lib/plan/planRouteDayColors";
 import { filterVisiblePlanMapStops, type PlanMapStopForOffset } from "@/lib/plan/planItineraryMapMarkerOffset";
 import { flattenPlanItinerarySegmentsFromPlaces } from "@/lib/plan/planItineraryMapSegments";
+import type { PlanPlace } from "@/lib/plan/types";
 import { planItinerarySegmentMapPathQueryKey } from "@/lib/query-keys";
-import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
 import { usePlanMapFocusStore } from "@/stores/plan-map-focus-store";
+import { placesInDraftOrder, usePlanReorderDraftStore } from "@/stores/plan-reorder-draft-store";
 import { useSessionStore } from "@/stores/session-store";
 
 import { PlanItineraryStopMapPin } from "./PlanItineraryStopMapPin";
+
+const NOTHING_TO_FIT: PlanPlace[] = [];
 
 export type PlanItineraryRouteDay = {
   scheduleId: number | null;
@@ -40,21 +45,25 @@ export type PlanItineraryRouteDay = {
 
 export function PlanItineraryMapRoutes({
   routeDay,
+  routeVisible = true,
 }: {
   routeDay?: PlanItineraryRouteDay;
+  routeVisible?: boolean;
 } = {}) {
   const roomIdRaw = useSessionStore((s) => s.currentRoomId);
   const rid = typeof roomIdRaw === "string" ? roomIdRaw.trim() : "";
   const queryClient = useQueryClient();
   const { isSuccess: schedulesHydrated } = useRoomSchedules(rid || null);
+  const reorderDraft = usePlanReorderDraftStore((s) => s.draftByRoomId[rid]);
+  const {
+    scheduleIds: drawnScheduleIds,
+    chipScheduleId,
+    webFocus,
+  } = usePlanItineraryMapDays(rid, routeDay ?? null, routeVisible);
 
   const { selectedPlace, setSelectedPlace } = useSelectedPlace();
   const { isMobileDevice } = useMobileView();
   const focusPlace = usePlanMapFocusStore((s) => s.focusPlace);
-  const webFocus = usePlanMapFocusStore((s) =>
-    !routeDay && !isMobileDevice && s.focus && s.focus.roomId === rid ? s.focus : null,
-  );
-  const webFocusScheduleId = webFocus?.scheduleId ?? null;
   const webFocusNorm = webFocus?.googlePlaceId ? normalizeGooglePlaceResourceId(webFocus.googlePlaceId) : null;
   const selectedGid =
     !routeDay && selectedPlace?.googlePlaceId && selectedPlace.googlePlaceId.trim().length > 0
@@ -62,53 +71,48 @@ export function PlanItineraryMapRoutes({
       : null;
   const selectedNorm = selectedGid !== null && selectedGid !== webFocusNorm ? selectedGid : null;
 
-  const visibleByScheduleId = usePlanScheduleRouteVisibilityStore((s) => s.visibleByScheduleId);
-  const visibilityOrder = usePlanScheduleRouteVisibilityStore((s) => s.visibilityOrder);
   const routeDayScheduleId = routeDay?.scheduleId ?? null;
-  const inRouteView = routeDay != null;
   const routesReady = routeDay?.routesReady ?? true;
-  const singleDayScheduleId = inRouteView ? routeDayScheduleId : webFocusScheduleId;
-  const singleDay = inRouteView || webFocusScheduleId !== null;
-  const visibleScheduleIds = useMemo(() => {
-    if (singleDay) return singleDayScheduleId !== null ? [singleDayScheduleId] : [];
-    return Object.keys(visibleByScheduleId)
-      .map(Number)
-      .filter((id) => Number.isFinite(id) && visibleByScheduleId[id] === true);
-  }, [singleDay, singleDayScheduleId, visibleByScheduleId]);
-
-  const orderedScheduleIdsForQueries = useMemo(
-    () => [...visibleScheduleIds].sort((a, b) => a - b),
-    [visibleScheduleIds],
-  );
 
   const routeDayColor = routeDay?.color ?? null;
+  const scheduleRouteColors = useScheduleRouteColors(rid || null);
   const routeColorByScheduleId = useMemo(
     () =>
       routeDayScheduleId !== null && routeDayColor
         ? new Map([[routeDayScheduleId, routeDayColor]])
-        : scheduleIdsToRouteColors(sortedScheduleIdsForRouteColors(visibleByScheduleId)),
-    [routeDayColor, routeDayScheduleId, visibleByScheduleId],
+        : scheduleRouteColors,
+    [routeDayColor, routeDayScheduleId, scheduleRouteColors],
   );
   const fallbackRouteStroke = "#f12d33";
 
   const placesQueries = useQueries({
-    queries: orderedScheduleIdsForQueries.map((scheduleId) => ({
+    queries: drawnScheduleIds.map((scheduleId) => ({
       ...schedulePlanPlacesQueryOptions(queryClient, rid, scheduleId),
-      enabled: rid.length > 0 && orderedScheduleIdsForQueries.length > 0 && schedulesHydrated,
+      enabled: rid.length > 0 && drawnScheduleIds.length > 0 && schedulesHydrated,
       refetchOnWindowFocus: false,
     })),
   });
 
-  const savingMoveScheduleIds = useScheduleItemMoveSavingDays(rid);
+  const map = useMap();
+  const fittedChipScheduleIdRef = useRef<number | null>(null);
+  const chipDayPlaces =
+    chipScheduleId !== null && drawnScheduleIds.includes(chipScheduleId)
+      ? placesQueries[drawnScheduleIds.indexOf(chipScheduleId)]?.data
+      : NOTHING_TO_FIT;
+  useEffect(() => {
+    if (!map || !chipDayPlaces || fittedChipScheduleIdRef.current === chipScheduleId) return;
+    fittedChipScheduleIdRef.current = chipScheduleId;
+    const stops = chipDayPlaces.flatMap((place) => (place.location ? [place.location] : []));
+    if (stops.length > 0) fitMapToLocations(map, stops);
+  }, [map, chipScheduleId, chipDayPlaces]);
 
-  const buckets = orderedScheduleIdsForQueries.map((_, idx) => placesQueries[idx]?.data ?? []);
-  const segments = flattenPlanItinerarySegmentsFromPlaces(routesReady ? orderedScheduleIdsForQueries : [], buckets);
+  const buckets = drawnScheduleIds.map((scheduleId, idx) =>
+    placesInDraftOrder(placesQueries[idx]?.data ?? [], reorderDraft, scheduleId),
+  );
+  const segments = flattenPlanItinerarySegmentsFromPlaces(routesReady ? drawnScheduleIds : [], buckets);
 
   const fingerprintByScheduleId = new Map<number, string>(
-    orderedScheduleIdsForQueries.map((scheduleId, bucketIdx) => [
-      scheduleId,
-      schedulePlacesFingerprint(buckets[bucketIdx] ?? []),
-    ]),
+    drawnScheduleIds.map((scheduleId, bucketIdx) => [scheduleId, schedulePlacesFingerprint(buckets[bucketIdx] ?? [])]),
   );
 
   const pathsPerSegmentQueries = useQueries({
@@ -139,7 +143,7 @@ export function PlanItineraryMapRoutes({
           path: await decodeOrientedPlanItinerarySegmentPath(seg, route?.encodedPolyline),
         };
       },
-      enabled: rid.length > 0 && segments.length > 0 && !savingMoveScheduleIds.includes(seg.scheduleId),
+      enabled: rid.length > 0 && segments.length > 0,
       staleTime: Infinity,
       refetchOnMount: false,
       refetchOnWindowFocus: false,
@@ -192,7 +196,7 @@ export function PlanItineraryMapRoutes({
 
   const stopsForOffset = useMemo(() => {
     const out: PlanMapStopForOffset[] = [];
-    orderedScheduleIdsForQueries.forEach((scheduleId, bucketIdx) => {
+    drawnScheduleIds.forEach((scheduleId, bucketIdx) => {
       const places = buckets[bucketIdx] ?? [];
       places.forEach((place, orderIndex) => {
         const loc = place.location;
@@ -209,16 +213,16 @@ export function PlanItineraryMapRoutes({
       });
     });
     return out;
-  }, [orderedScheduleIdsForQueries, buckets, selectedNorm]);
+  }, [drawnScheduleIds, buckets, selectedNorm]);
 
   const visibleStops = useMemo(
-    () => filterVisiblePlanMapStops(stopsForOffset, singleDay ? visibleScheduleIds : visibilityOrder),
-    [singleDay, stopsForOffset, visibilityOrder, visibleScheduleIds],
+    () => filterVisiblePlanMapStops(stopsForOffset, drawnScheduleIds),
+    [stopsForOffset, drawnScheduleIds],
   );
 
   const placeByScheduleAndItemId = useMemo(() => {
     const map = new Map<string, { place: (typeof buckets)[number][number]; scheduleId: number }>();
-    orderedScheduleIdsForQueries.forEach((scheduleId, bucketIdx) => {
+    drawnScheduleIds.forEach((scheduleId, bucketIdx) => {
       const places = buckets[bucketIdx] ?? [];
       places.forEach((place) => {
         if (typeof place.itemId !== "number") return;
@@ -226,7 +230,7 @@ export function PlanItineraryMapRoutes({
       });
     });
     return map;
-  }, [orderedScheduleIdsForQueries, buckets]);
+  }, [drawnScheduleIds, buckets]);
 
   const stopMarkers: Array<JSX.Element> = [];
   for (const stop of visibleStops) {

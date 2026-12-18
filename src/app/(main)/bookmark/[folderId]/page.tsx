@@ -2,29 +2,21 @@
 
 import { useParams, notFound } from "next/navigation";
 import { useMemo } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SetSectionMaxWidth } from "@/contexts/SectionWidthContext";
 import { useBookmarkCategories } from "@/hooks/useRooms";
 import { useSessionStore } from "@/stores/session-store";
 import { useBookmarkFolders } from "../context";
-import { BookmarkFolderDetailView } from "../_components/BookmarkFolderDetailView";
+import { BookmarkFolderDetailHeader } from "../_components/BookmarkFolderDetailHeader";
+import { BOOKMARK_LIST_SCROLL_CLASS, BookmarkFolderDetailView } from "../_components/BookmarkFolderDetailView";
+import { BookmarkListSkeleton } from "../_components/BookmarkListSkeleton";
 
 function FolderDetailSkeleton() {
   return (
-    <div
-      className="flex h-full min-h-0 flex-col border-b border-gray-border"
-      aria-busy="true"
-      aria-label="북마크 폴더를 불러오는 중"
-    >
+    <div className="flex h-full min-h-0 flex-col">
       <SetSectionMaxWidth value="s1" />
-      <div className="flex items-center justify-between border-b border-gray-border pb-5">
-        <Skeleton className="h-7 w-48" />
-        <Skeleton className="h-9 w-32 rounded-full" />
-      </div>
-      <div className="space-y-3 py-5">
-        <Skeleton className="h-16 rounded-xl" />
-        <Skeleton className="h-16 rounded-xl" />
-        <Skeleton className="h-16 rounded-xl" />
+      <BookmarkFolderDetailHeader />
+      <div className={BOOKMARK_LIST_SCROLL_CLASS}>
+        <BookmarkListSkeleton />
       </div>
     </div>
   );
@@ -45,11 +37,11 @@ export default function BookmarkFolderDetailPage() {
 
   if (isError && !data) {
     return (
-      <div className="flex h-full min-h-0 flex-col border-b border-gray-border">
+      <div className="flex h-full min-h-0 flex-col">
         <SetSectionMaxWidth value="s1" />
         <div className="space-y-3 py-10 text-center">
           <p className="text-body-m-regular mobile:text-body-s-regular text-primary">
-            {error instanceof Error ? error.message : "북마크 폴더를 불러오지 못했습니다."}
+            {error instanceof Error ? error.message : "북마크를 불러오지 못했습니다."}
           </p>
           <button
             type="button"
@@ -68,7 +60,7 @@ export default function BookmarkFolderDetailPage() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col border-b border-gray-border">
+    <div className="flex min-h-0 flex-1 flex-col pb-5">
       <SetSectionMaxWidth value="s1" />
       <BookmarkFolderDetailView folder={folder} />
     </div>

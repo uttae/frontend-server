@@ -6,6 +6,7 @@ import { roomSchedulesQueryKey } from "@/lib/query-keys";
 import { syncRoomDetailFromServer } from "@/lib/rooms";
 import { isOwnEcho } from "@/lib/stomp/own-echo";
 import type { RoomScheduleChangedEvent } from "@/lib/stomp/schedule-events";
+import { toastRemoteEditDuringReorder } from "@/lib/stomp/schedule-reorder-watch";
 
 const syncSchedulePlacesFromItemsDebouncers = new Map<string, ReturnType<typeof setTimeout>>();
 const DEBOUNCE_ITEMS_GET_MS = 90;
@@ -37,6 +38,7 @@ export async function dispatchRoomScheduleEvent(
     await invalidateExpenses(queryClient, rid);
   }
   if (isOwnEcho(queryClient, event)) return;
+  toastRemoteEditDuringReorder(queryClient, rid, event);
 
   switch (event.type) {
     case "ROOM_SCHEDULES_RESYNCED": {

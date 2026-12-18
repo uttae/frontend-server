@@ -1,24 +1,16 @@
 "use client";
 
-import { MoreHorizontal } from "lucide-react";
-import Link from "next/link";
 import { toast } from "sonner";
 import { useRef, useState } from "react";
 
-import { MAIN_CARD_INNER_PADDING_X_CLASS } from "@/lib/layout-tokens";
 import { messageForBookmarkCategorySaveError } from "@/lib/api/errors";
-import { SavedAddIcon } from "@/assets/icons";
-import { MainPageHeader } from "@/components/layout/MainPageHeader";
+import { PlusIcon } from "@/assets/icons";
 import { ConfirmDialog } from "@/components/settings/ConfirmDialog";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AnalyticsEvents, trackAnalyticsEvent } from "@/lib/analytics/track";
 import { pickUniqueUntitledBookmarkCategoryName } from "@/lib/bookmark-untitled-category-name";
+import { nextBookmarkFolderColor } from "@/lib/bookmarks/bookmark-folder-form";
 import {
   useAllRoomBookmarks,
   useBookmarkCategories,
@@ -27,15 +19,14 @@ import {
   useUpdateBookmarkCategory,
 } from "@/hooks/useRooms";
 import { useSessionStore } from "@/stores/session-store";
-import { cn } from "@/lib/utils";
-import type { BookmarkFolder } from "@/types/bookmark";
+import type { BookmarkFolder, BookmarkFolderIconName } from "@/types/bookmark";
 import { useBookmarkFolders } from "../context";
-import { bookmarkFolderPath } from "../routes";
 import { AddBookmarkModal } from "./AddBookmarkModal";
-import { BookmarkListSkeleton } from "./BookmarkListSkeleton";
-import { FolderRibbonIcon } from "./FolderRibbonIcon";
+import { BookmarkEmptyState } from "./BookmarkEmptyState";
+import { BookmarkFolderCard } from "./BookmarkFolderCard";
+import { BookmarkPageHeader } from "./BookmarkPageHeader";
 
-const BOOKMARK_PAGE_DESCRIPTION = "마음에 드는 장소를 저장하세요.";
+const FOLDER_GRID_CLASS = "grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-3 mobile:gap-5";
 
 export function BookmarkFoldersView() {
   const roomId = useSessionStore((s) => s.currentRoomId);
@@ -73,7 +64,7 @@ export function BookmarkFoldersView() {
     setModalOpen(true);
   };
 
-  const handleSave = ({ title, color }: { title: string; color: string }) => {
+  const handleSave = ({ title, color, icon }: { title: string; color: string; icon: BookmarkFolderIconName }) => {
     if (!roomId) return;
     setFolderFormError(null);
     if (modalMode === "edit" && editingFolder) {
@@ -82,7 +73,7 @@ export function BookmarkFoldersView() {
       const peerTitles = folders.filter((f) => f.id !== editingFolder.id).map((f) => f.title);
       const resolvedName = title.trim() ? title.trim() : pickUniqueUntitledBookmarkCategoryName(peerTitles);
       updateCategory(
-        { roomId, categoryId, name: resolvedName, colorCode: color },
+        { roomId, categoryId, name: resolvedName, colorCode: color, icon },
         {
           onSuccess: () => {
             setModalOpen(false);
@@ -99,7 +90,7 @@ export function BookmarkFoldersView() {
       ? title.trim()
       : pickUniqueUntitledBookmarkCategoryName(folders.map((f) => f.title));
     createCategory(
-      { roomId, name: resolvedName, colorCode: color },
+      { roomId, name: resolvedName, colorCode: color, icon },
       {
         onSuccess: () => {
           trackAnalyticsEvent(AnalyticsEvents.createBookmarkFolder, {
@@ -145,19 +136,19 @@ export function BookmarkFoldersView() {
 
   const createAction = (
     <Button tone="brand" size="sm" disabled={isPending || isCreating || isUpdating} onClick={openCreate}>
-      <SavedAddIcon data-icon="inline-start" />새 북마크
+      <PlusIcon data-icon="inline-start" />새 북마크
     </Button>
   );
 
   if (!roomId) {
-    return <MainPageHeader title="북마크" description={BOOKMARK_PAGE_DESCRIPTION} />;
+    return <BookmarkPageHeader />;
   }
 
   if (isPending) {
     return (
       <div className="flex flex-col">
-        <MainPageHeader title="북마크" description={BOOKMARK_PAGE_DESCRIPTION} action={createAction} />
-        <BookmarkListSkeleton />
+        <BookmarkPageHeader action={createAction} />
+        <BookmarkFolderGridSkeleton />
       </div>
     );
   }
@@ -165,7 +156,7 @@ export function BookmarkFoldersView() {
   if (isLoadingError) {
     return (
       <div className="flex flex-col">
-        <MainPageHeader title="북마크" description={BOOKMARK_PAGE_DESCRIPTION} />
+        <BookmarkPageHeader />
         <div className="space-y-3 py-10 text-center">
           <p className="text-body-m-regular mobile:text-body-s-regular text-primary">
             {error instanceof Error ? error.message : "목록을 불러오지 못했습니다."}
@@ -183,69 +174,29 @@ export function BookmarkFoldersView() {
   }
 
   return (
-    <div className="flex flex-col pb-8">
-      <MainPageHeader title="북마크" description={BOOKMARK_PAGE_DESCRIPTION} action={createAction} />
+    <div className="flex flex-1 flex-col pb-5">
+      <BookmarkPageHeader action={createAction} />
 
-      <div className="rounded-2xl border border-gray-border bg-white">
-        {folders.length === 0 ? (
-          <p
-            className={cn(
-              "py-10 text-center text-body-m-regular mobile:text-body-s-regular text-dark-gray",
-              MAIN_CARD_INNER_PADDING_X_CLASS,
-            )}
-          >
-            북마크가 없습니다. 위 버튼으로 추가해 보세요.
-          </p>
-        ) : (
-          <ul className="divide-y divide-gray-border">
-            {folders.map((folder) => (
-              <li key={folder.id}>
-                <div className={cn("flex items-center gap-3 py-4", MAIN_CARD_INNER_PADDING_X_CLASS)}>
-                  <Link
-                    href={bookmarkFolderPath(folder.id)}
-                    className="flex min-w-0 flex-1 items-center gap-3 rounded-lg outline-none ring-primary focus-visible:ring-2"
-                  >
-                    <FolderRibbonIcon color={folder.color} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-body-l-emphasis mobile:text-body-m-emphasis font-medium text-neutral-900">
-                        {folder.title}
-                      </p>
-                      <p className="mt-0.5 text-body-m-regular mobile:text-body-s-regular text-dark-gray">
-                        {folder.placeCount ?? 0}개 장소
-                      </p>
-                    </div>
-                  </Link>
-                  <DropdownMenu
-                    onOpenChange={(open, { trigger }) => {
-                      if (open && trigger instanceof HTMLElement) menuTriggerRef.current = trigger;
-                    }}
-                  >
-                    <DropdownMenuTrigger
-                      disabled={rowMenuBusy(folder.id)}
-                      className="shrink-0 cursor-pointer rounded-lg p-2 text-dark-gray transition-colors hover:bg-bubble-gray disabled:cursor-not-allowed disabled:opacity-50"
-                      aria-label="메뉴"
-                    >
-                      <MoreHorizontal className="size-5" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem disabled={rowMenuBusy(folder.id)} onClick={() => openEdit(folder)}>
-                        편집
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        variant="destructive"
-                        disabled={rowMenuBusy(folder.id)}
-                        onClick={() => handleDelete(folder)}
-                      >
-                        삭제
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {folders.length === 0 ? (
+        <BookmarkEmptyState />
+      ) : (
+        <ul data-bookmark-folder-grid className={FOLDER_GRID_CLASS}>
+          {folders.map((folder, index) => (
+            <li key={folder.id} className="min-w-0">
+              <BookmarkFolderCard
+                folder={folder}
+                index={index}
+                menuDisabled={rowMenuBusy(folder.id)}
+                onEdit={() => openEdit(folder)}
+                onDelete={() => handleDelete(folder)}
+                onMenuOpen={(trigger) => {
+                  menuTriggerRef.current = trigger;
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
 
       {modalOpen && (
         <AddBookmarkModal
@@ -258,6 +209,7 @@ export function BookmarkFoldersView() {
               ? folders.filter((f) => f.id !== editingFolder.id).map((f) => f.title)
               : folders.map((f) => f.title),
           )}
+          defaultColor={nextBookmarkFolderColor(folders.map((f) => f.color))}
           onClose={() => {
             setModalOpen(false);
             setEditingFolder(null);
@@ -271,14 +223,32 @@ export function BookmarkFoldersView() {
       {folderToDelete ? (
         <ConfirmDialog
           destructive
-          title={`「${folderToDelete.title}」 북마크 목록을 삭제할까요?`}
-          description="소속 북마크 항목도 함께 삭제됩니다."
+          title={`‘${folderToDelete.title}’ 북마크를 삭제할까요?`}
+          description="삭제한 북마크는 복구할 수 없어요."
           confirmLabel="삭제"
           isPending={isDeleting}
           onConfirm={handleConfirmDelete}
           onCancel={() => setFolderToDelete(null)}
         />
       ) : null}
+    </div>
+  );
+}
+
+function BookmarkFolderGridSkeleton() {
+  return (
+    <div data-bookmark-folder-grid className={FOLDER_GRID_CLASS} aria-busy="true">
+      <output className="sr-only">북마크 불러오는 중</output>
+      {[0, 1].map((card) => (
+        <div key={card} className="grid grid-cols-1 grid-rows-[auto_59px_auto]">
+          <div className="col-start-1 row-span-2 row-start-1 aspect-[353/177] rounded-t-[30px] bg-fill-subtle px-1.5 pt-1.25">
+            <Skeleton className="h-full rounded-t-4xl" />
+          </div>
+          <div className="relative col-start-1 row-span-2 row-start-2 min-h-[125px] rounded-t-[20px] rounded-b-[24px] bg-fill-subtle pt-4.75 pl-5">
+            <Skeleton className="size-9 rounded-[16px]" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

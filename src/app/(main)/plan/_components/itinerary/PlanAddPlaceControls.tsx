@@ -8,20 +8,39 @@ import { cn } from "@/lib/utils";
 type PlanAddPlaceControlsProps = {
   coords: { lat: number; lng: number } | null;
   disabled?: boolean;
+  autoFocus?: boolean;
   onPickPrediction: (prediction: google.maps.places.PlacePrediction) => void;
   onOpenBookmark: () => void;
+  onDismiss: () => void;
   className?: string;
 };
+
+function isInsideAutocompleteMenu(node: EventTarget | null): boolean {
+  return node instanceof Element && node.closest("[data-places-autocomplete-menu]") !== null;
+}
 
 export function PlanAddPlaceControls({
   coords,
   disabled = false,
+  autoFocus = false,
   onPickPrediction,
   onOpenBookmark,
+  onDismiss,
   className,
 }: PlanAddPlaceControlsProps) {
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div
+      data-plan-insert-slot
+      className={cn("flex items-center gap-2", className)}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onDismiss();
+      }}
+      onBlur={(event) => {
+        const next = event.relatedTarget;
+        if (next === null || event.currentTarget.contains(next) || isInsideAutocompleteMenu(next)) return;
+        onDismiss();
+      }}
+    >
       <div className="min-w-0 flex-1">
         <PlacesSearchInput
           coords={coords}
@@ -29,6 +48,7 @@ export function PlanAddPlaceControls({
           leadingIcon="plus"
           placeholder="장소 추가"
           disabled={disabled}
+          autoFocus={autoFocus}
           onSearch={() => {}}
           onPickPrediction={onPickPrediction}
         />

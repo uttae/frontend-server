@@ -24,6 +24,12 @@ let root: Root;
 
 beforeEach(() => {
   state.isMobileDevice = true;
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -32,6 +38,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
+  Reflect.deleteProperty(window, "matchMedia");
 });
 
 it("places the only create-trip link inside the mobile empty state", async () => {

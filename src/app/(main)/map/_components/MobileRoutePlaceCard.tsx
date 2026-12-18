@@ -16,13 +16,11 @@ type MobileRoutePlaceCardProps = Readonly<{
   orderNumber: number;
   badgeColor: string;
   highlighted: boolean;
-  expenseSummary: string | null;
-  canAddExpense: boolean;
   expanded: boolean;
   onExpand: () => void;
   onCollapse: () => void;
-  onOpenActions: () => void;
-  onOpenExpenses: () => void;
+  onInsertBelow: () => void;
+  onDelete: () => void;
   onEditMemo: () => void;
   onEditTime: () => void;
   detail: ReactNode;
@@ -33,13 +31,11 @@ export function MobileRoutePlaceCard({
   orderNumber,
   badgeColor,
   highlighted,
-  expenseSummary,
-  canAddExpense,
   expanded,
   onExpand,
   onCollapse,
-  onOpenActions,
-  onOpenExpenses,
+  onInsertBelow,
+  onDelete,
   onEditMemo,
   onEditTime,
   detail,
@@ -50,15 +46,13 @@ export function MobileRoutePlaceCard({
       orderNumber={orderNumber}
       badgeColor={badgeColor}
       highlighted={highlighted}
-      expenseSummary={expenseSummary}
       onOpen={expanded ? undefined : onExpand}
       openLabel="상세 보기"
-      onOpenActions={onOpenActions}
-      onOpenExpenses={onOpenExpenses}
+      onInsertBelow={onInsertBelow}
+      onDelete={onDelete}
       onEditMemo={onEditMemo}
       onEditTime={onEditTime}
-      editing={false}
-      addWhenEmpty={{ time: true, expense: canAddExpense, memo: true }}
+      addWhenEmpty={{ time: true, memo: true }}
       className={expanded ? undefined : "h-full"}
       articleClassName={expanded ? "rounded-none border-0 bg-transparent" : undefined}
     />
@@ -152,7 +146,7 @@ export function MobileRoutePlaceCardSkeleton() {
 export function MobileRouteEmptyDayCard({ dayNumber }: Readonly<{ dayNumber: number }>) {
   return (
     <div className={`${CARD_CLASS} flex min-h-[155px] flex-col items-center gap-2 px-3.5 pb-3.5 pt-3`}>
-      <p className="text-label-m-emphasis text-text">Day {dayNumber}</p>
+      <p className="text-label-m-emphasis text-text">{dayNumber}일차</p>
       <DashedPlaceholderBox className="w-full flex-1 flex-col gap-0.5 px-4 py-3 text-center">
         <p className="text-body-s-emphasis text-text">장소가 없어요</p>
         <p className="text-body-xs-regular text-text-subtle">지도에서 장소를 추가해 보세요.</p>

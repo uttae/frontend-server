@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { CookieSettingsButton } from "./CookieSettingsProvider";
 import { motion, useReducedMotion } from "framer-motion";
 
+import { GuardedLink } from "@/components/layout/GuardedLink";
 import { Button } from "@/components/ui/button";
 import { AGREEMENT_PUBLIC_PATH } from "@/lib/agreements/paths";
 
@@ -27,12 +27,12 @@ export function CookieConsentBanner({ onAccept, onReject }: CookieConsentBannerP
       <div className="mx-auto flex max-w-screen-xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
         <p className="text-body-m-regular mobile:text-body-s-regular leading-relaxed text-dark-gray">
           우때는 서비스 개선과 방문 통계 분석을 위해 Google Analytics 쿠키를 사용합니다. 쿠키 사용에 동의하시겠습니까?{" "}
-          <Link
+          <GuardedLink
             href={AGREEMENT_PUBLIC_PATH.PRIVACY_POLICY}
             className="font-medium text-primary underline-offset-2 hover:underline"
           >
             개인정보 처리방침
-          </Link>
+          </GuardedLink>
           {" · "}
           <CookieSettingsButton className="cursor-pointer rounded-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             쿠키 설정

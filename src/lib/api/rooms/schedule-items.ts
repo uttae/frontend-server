@@ -37,15 +37,6 @@ export type RoomScheduleItemUpdateRequest = {
   memo?: string | null;
 };
 
-export type ReorderScheduleItemRequest = {
-  newOrderIndex: number;
-};
-
-export type MoveScheduleItemToScheduleRequest = {
-  targetScheduleId: number;
-  targetOrderIndex: number;
-};
-
 export type ScheduleItemRouteLeg = {
   distanceMeters: number;
   durationSeconds: number;
@@ -198,36 +189,22 @@ export async function updateScheduleItemTravelMode(
   );
 }
 
+export async function saveScheduleItemOrder(
+  roomId: string,
+  scheduleId: number,
+  body: { itemIds: number[] },
+): Promise<RoomScheduleItem[]> {
+  return requestJson(
+    apiUrl(`/rooms/${roomId}/schedules/${scheduleId}/items/order`),
+    { method: "PUT", ...jsonBody(body) },
+    { errorMessage: "일정 순서 저장 실패" },
+  );
+}
+
 export async function deleteScheduleItem(roomId: string, scheduleId: number, itemId: number): Promise<void> {
   return requestVoid(
     apiUrl(`/rooms/${roomId}/schedules/${scheduleId}/items/${itemId}`),
     { method: "DELETE" },
     { errorMessage: "일정 장소 삭제 실패" },
-  );
-}
-
-export async function reorderScheduleItem(
-  roomId: string,
-  scheduleId: number,
-  itemId: number,
-  body: ReorderScheduleItemRequest,
-): Promise<RoomScheduleItem[]> {
-  return requestJson(
-    apiUrl(`/rooms/${roomId}/schedules/${scheduleId}/items/${itemId}/order`),
-    { method: "PATCH", ...jsonBody(body) },
-    { errorMessage: "일정 순서 변경 실패" },
-  );
-}
-
-export async function moveScheduleItemToSchedule(
-  roomId: string,
-  sourceScheduleId: number,
-  itemId: number,
-  body: MoveScheduleItemToScheduleRequest,
-): Promise<RoomScheduleItem> {
-  return requestJson(
-    apiUrl(`/rooms/${roomId}/schedules/${sourceScheduleId}/items/${itemId}/move`),
-    { method: "PATCH", ...jsonBody(body) },
-    { errorMessage: "일정 항목 이동 실패" },
   );
 }

@@ -1,4 +1,13 @@
-import { MenuDotHorizontalIcon, TrashIcon } from "@/assets/icons";
+import { useRef } from "react";
+
+import {
+  LocationAddIcon,
+  MenuDotVerticalIcon,
+  TimeClockIcon,
+  TrashIcon,
+  WriteAddIcon,
+  WriteIcon,
+} from "@/assets/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,12 +18,6 @@ import { PLAN_PLACE_CARD_TW } from "@/lib/layout-tokens";
 import { cn } from "@/lib/utils";
 
 import { menuPointerBoundary } from "./PlanDaySection";
-
-export const PLAN_PLACE_CARD_INTERACTIVE_SELECTOR = "textarea, input, select, button, a, [data-plan-card-no-drag]";
-
-export function isPlanPlaceCardInteractiveTarget(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && Boolean(target.closest(PLAN_PLACE_CARD_INTERACTIVE_SELECTOR));
-}
 
 export function PlanOrderIndexBadge({
   orderIndex,
@@ -48,24 +51,68 @@ export function PlanPlaceCardMenu({
   placeTitle,
   deleteDisabled,
   onDelete,
+  onInsertBelow,
+  onSetTime,
+  onAddMemo,
+  hasMemo = false,
+  className,
 }: {
   placeTitle: string;
   deleteDisabled: boolean;
   onDelete: () => void;
+  onInsertBelow?: () => void;
+  onSetTime?: () => void;
+  onAddMemo?: () => void;
+  hasMemo?: boolean;
+  className?: string;
 }) {
+  const focusMovedToInsertRef = useRef(false);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         {...menuPointerBoundary}
         aria-label={`${placeTitle} 메뉴`}
-        className="-m-1 shrink-0 cursor-pointer rounded-md p-1 text-icon transition-colors hover:bg-fill aria-expanded:bg-fill"
+        className={cn(
+          "-m-1 shrink-0 cursor-pointer rounded-md p-1 text-icon transition-colors hover:bg-fill aria-expanded:bg-fill",
+          className,
+        )}
       >
-        <MenuDotHorizontalIcon size={20} />
+        <MenuDotVerticalIcon size={20} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" {...menuPointerBoundary}>
+      <DropdownMenuContent
+        align="end"
+        {...menuPointerBoundary}
+        finalFocus={() => {
+          const keepInsertFocus = focusMovedToInsertRef.current;
+          focusMovedToInsertRef.current = false;
+          return !keepInsertFocus;
+        }}
+      >
+        {onInsertBelow ? (
+          <DropdownMenuItem
+            onClick={() => {
+              focusMovedToInsertRef.current = true;
+              onInsertBelow();
+            }}
+          >
+            <LocationAddIcon />
+            아래에 장소 추가
+          </DropdownMenuItem>
+        ) : null}
+        {onSetTime ? (
+          <DropdownMenuItem onClick={onSetTime}>
+            <TimeClockIcon />
+            시간 설정
+          </DropdownMenuItem>
+        ) : null}
+        {onAddMemo ? (
+          <DropdownMenuItem onClick={onAddMemo}>
+            {hasMemo ? <WriteIcon /> : <WriteAddIcon />}
+            {hasMemo ? "메모 수정" : "메모 추가"}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem variant="destructive" disabled={deleteDisabled} onClick={onDelete}>
-          <TrashIcon />
-          삭제
+          <TrashIcon />이 일정 삭제
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

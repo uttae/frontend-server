@@ -9,12 +9,13 @@ import { useRoomBookmarks } from "@/hooks/useRooms";
 import { useSessionStore } from "@/stores/session-store";
 import type { RoomBookmark } from "@/lib/api/rooms";
 import type { BookmarkFolder, BookmarkedPlace } from "@/types/bookmark";
+import { BookmarkEmptyState } from "./BookmarkEmptyState";
 import { BookmarkFolderDetailHeader } from "./BookmarkFolderDetailHeader";
 import { BookmarkListSkeleton } from "./BookmarkListSkeleton";
 import { BookmarkPlaceRow } from "./BookmarkPlaceRow";
 
-const SCROLLBAR =
-  "min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] mobile:[scrollbar-gutter:auto] [scrollbar-color:rgba(0,0,0,0.2)_transparent]";
+export const BOOKMARK_LIST_SCROLL_CLASS =
+  "flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable] mobile:[scrollbar-gutter:auto] [scrollbar-color:rgba(0,0,0,0.2)_transparent]";
 
 function trimGooglePlaceId(raw: unknown): string {
   return typeof raw === "string" ? raw.trim() : "";
@@ -104,7 +105,7 @@ export function BookmarkFolderDetailView({ folder }: { folder: BookmarkFolder })
     return (
       <>
         <BookmarkFolderDetailHeader folder={folder} />
-        <div className={`${SCROLLBAR} py-10`}>
+        <div className={`${BOOKMARK_LIST_SCROLL_CLASS} py-10`}>
           <p className="text-center text-body-m-regular mobile:text-body-s-regular text-dark-gray">
             유효하지 않은 카테고리입니다.
           </p>
@@ -117,7 +118,7 @@ export function BookmarkFolderDetailView({ folder }: { folder: BookmarkFolder })
     return (
       <>
         <BookmarkFolderDetailHeader folder={folder} />
-        <div className={SCROLLBAR}>
+        <div className={BOOKMARK_LIST_SCROLL_CLASS}>
           <BookmarkListSkeleton />
         </div>
       </>
@@ -128,7 +129,7 @@ export function BookmarkFolderDetailView({ folder }: { folder: BookmarkFolder })
     return (
       <>
         <BookmarkFolderDetailHeader folder={folder} />
-        <div className={`${SCROLLBAR} space-y-3 py-10`}>
+        <div className={`${BOOKMARK_LIST_SCROLL_CLASS} space-y-3 py-10`}>
           <p className="text-center text-body-m-regular mobile:text-body-s-regular text-primary">
             {bookmarksErr instanceof Error ? bookmarksErr.message : "목록을 불러오지 못했습니다."}
           </p>
@@ -149,7 +150,7 @@ export function BookmarkFolderDetailView({ folder }: { folder: BookmarkFolder })
   return (
     <>
       <BookmarkFolderDetailHeader folder={folder} />
-      <div className={SCROLLBAR}>
+      <div className={BOOKMARK_LIST_SCROLL_CLASS}>
         {cardsLoading ? (
           <BookmarkListSkeleton />
         ) : cardsError ? (
@@ -168,33 +169,33 @@ export function BookmarkFolderDetailView({ folder }: { folder: BookmarkFolder })
             </div>
           </div>
         ) : places.length === 0 ? (
-          <p className="py-10 text-center text-body-m-regular mobile:text-body-s-regular text-dark-gray">
-            담긴 장소가 없습니다.
-          </p>
+          <BookmarkEmptyState />
         ) : (
-          places.map((row) => (
-            <BookmarkPlaceRow
-              key={row.id}
-              place={row}
-              roomId={roomId}
-              currentCategoryId={categoryIdOk}
-              onOpenDetail={() => {
-                openPlaceOnMap(
-                  {
-                    name: row.name,
-                    category: "",
-                    rating: null,
-                    address: row.address,
-                    googlePlaceId: row.googlePlaceId,
-                    location: row.location,
-                    fromBookmark: true,
-                    bookmarkCategoryColor: folder.color,
-                  },
-                  { itinerarySource: "bookmark" },
-                );
-              }}
-            />
-          ))
+          <ul>
+            {places.map((row) => (
+              <BookmarkPlaceRow
+                key={row.id}
+                place={row}
+                roomId={roomId}
+                currentCategoryId={categoryIdOk}
+                onOpenDetail={() => {
+                  openPlaceOnMap(
+                    {
+                      name: row.name,
+                      category: "",
+                      rating: null,
+                      address: row.address,
+                      googlePlaceId: row.googlePlaceId,
+                      location: row.location,
+                      fromBookmark: true,
+                      bookmarkCategoryId: categoryIdOk,
+                    },
+                    { itinerarySource: "bookmark" },
+                  );
+                }}
+              />
+            ))}
+          </ul>
         )}
       </div>
     </>

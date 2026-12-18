@@ -60,9 +60,9 @@ export function MapDiscoverToolbar({
       {isMobileDevice ? <MobileMapSearchBar /> : null}
       <div className="flex min-h-12 min-w-0 flex-nowrap items-center gap-6">
         <div className="pointer-events-auto min-w-0 flex-1">
-          <div className="-my-2 overflow-x-auto py-2 drop-shadow-[0_2px_5px_#0000001a] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="-my-2 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {category ? (
-              <div className="flex w-max flex-nowrap items-center gap-1.5">
+              <div className="flex w-max flex-nowrap items-center gap-1">
                 <MapChipToggle pressed onPressedChange={resetCategory}>
                   <category.icon className="text-primary-strong" />
                   <span>{category.label}</span>

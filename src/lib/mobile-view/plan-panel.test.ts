@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildMapEditHref,
   buildMapRouteHref,
   isChatPathname,
   isMobileMapPathname,
   isPlanPathname,
   legacyPlanViewPath,
   mobileScheduleHref,
+  readMapEditParams,
   readMapRouteParams,
 } from "./plan-panel";
 
@@ -47,5 +49,16 @@ describe("map route view params", () => {
     expect(read("view=route&day=0&item=abc")).toEqual({ active: true, day: 1, itemId: null });
     expect(read("view=route")).toEqual({ active: true, day: 1, itemId: null });
     expect(read("")).toEqual({ active: false, day: 1, itemId: null });
+  });
+});
+
+describe("map edit view params", () => {
+  it("순서 변경 주소는 일차를 scheduleId로 만들고 읽는다", () => {
+    expect(buildMapEditHref(504)).toBe("/map?view=edit&scheduleId=504");
+    const read = (query: string) => readMapEditParams(new URLSearchParams(query));
+    expect(read(new URL(buildMapEditHref(504), "http://localhost").search)).toEqual({ active: true, scheduleId: 504 });
+    expect(read("view=edit&scheduleId=abc")).toEqual({ active: true, scheduleId: null });
+    expect(read("view=edit&day=2")).toEqual({ active: true, scheduleId: null });
+    expect(read("view=route&day=2")).toEqual({ active: false, scheduleId: null });
   });
 });

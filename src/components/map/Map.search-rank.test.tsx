@@ -518,7 +518,7 @@ it.each(["whole", "specific"] as const)(
       });
     });
     expect(host.querySelector('[aria-label="카테고리 필터 초기화"]')).toBeNull();
-    expect(button("호텔")).toBeDefined();
+    expect(button("박물관")).toBeDefined();
     expect(useMapPinsFocusStore.getState().focus).toBe("search");
     expect(usePlaceSearchStore.getState().status).toBe("done");
     expect(useSearchMapPinsStore.getState().pins.length).toBeGreaterThan(0);

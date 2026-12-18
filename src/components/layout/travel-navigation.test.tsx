@@ -133,6 +133,14 @@ it("opens the current room packing list from the desktop sidebar", async () => {
   expect(host.querySelector("[data-map]:not([hidden])")).toBeNull();
 });
 
+it("points the desktop 일정 item at the current plan address so it stays on the same screen", async () => {
+  await render();
+  expect(nav().querySelector('a[aria-label="일정"]')?.getAttribute("href")).toBe("/plan/room");
+  state.pathname = "/bookmark";
+  await render();
+  expect(nav().querySelector('a[aria-label="일정"]')?.getAttribute("href")).toBe("/plan");
+});
+
 it("switches between expenses and packing inside the mobile travel tools tab", async () => {
   state.mobile = true;
   state.pathname = "/cost";

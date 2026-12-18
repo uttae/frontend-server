@@ -29,6 +29,7 @@ type Props = {
   leadingIcon?: "search" | "plus";
   onClear?: () => void;
   disabled?: boolean;
+  autoFocus?: boolean;
 };
 
 export function PlacesSearchInput({
@@ -41,6 +42,7 @@ export function PlacesSearchInput({
   leadingIcon = "search",
   onClear,
   disabled = false,
+  autoFocus = false,
 }: Props) {
   const placesLib = useMapsLibrary("places");
 
@@ -281,6 +283,7 @@ export function PlacesSearchInput({
             type="text"
             value={inputValue}
             disabled={disabled}
+            autoFocus={autoFocus}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             onFocus={() => predictions.length > 0 && setIsOpen(true)}
