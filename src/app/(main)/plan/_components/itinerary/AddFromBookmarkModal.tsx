@@ -17,7 +17,7 @@ import { useQueries } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { FolderRibbonIcon } from "@/app/(main)/bookmark/_components/FolderRibbonIcon";
+import { BookmarkFolderIcon } from "@/app/(main)/bookmark/_components/BookmarkFolderIcon";
 import { BookmarkPlacePreviewCard } from "@/app/(main)/bookmark/_components/BookmarkPlacePreviewCard";
 import { useAllRoomBookmarks, useBookmarkCategories, useCreateScheduleItem, useRoomBookmarks } from "@/hooks/useRooms";
 import { useOpenPlaceOnMap } from "@/hooks/useOpenPlaceOnMap";
@@ -170,7 +170,6 @@ export function AddFromBookmarkModal({
   );
 
   const openPlaceOnMap = useOpenPlaceOnMap();
-  const selectedCategoryColor = categories?.find((c) => c.categoryId === selectedCategoryId)?.colorCode;
 
   const handleOpenOnMap = useCallback(
     (googlePlaceId: string, preview: PlacePreview) => {
@@ -185,12 +184,12 @@ export function AddFromBookmarkModal({
           googlePlaceId: googlePlaceId.trim(),
           location: preview.location,
           fromBookmark: true,
-          bookmarkCategoryColor: selectedCategoryColor,
+          bookmarkCategoryId: selectedCategoryId ?? undefined,
         },
         { itinerarySource: "bookmark" },
       );
     },
-    [busy, onClose, openPlaceOnMap, selectedCategoryColor],
+    [busy, onClose, openPlaceOnMap, selectedCategoryId],
   );
 
   return (
@@ -256,7 +255,7 @@ export function AddFromBookmarkModal({
                             : "border-gray-border bg-white text-dark-gray hover:bg-gray-50",
                         )}
                       >
-                        <FolderRibbonIcon color={c.colorCode} className="size-5" />
+                        <BookmarkFolderIcon color={c.colorCode} icon={c.icon ?? null} size="sm" />
                         <span className="max-w-[8rem] truncate">{c.name}</span>
                       </button>
                     );

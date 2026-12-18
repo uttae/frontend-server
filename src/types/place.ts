@@ -13,5 +13,5 @@ export type SearchResultCardProps = {
   googlePlaceId?: string;
   location?: { lat: number; lng: number };
   fromBookmark?: boolean;
-  bookmarkCategoryColor?: string;
+  bookmarkCategoryId?: number;
 };

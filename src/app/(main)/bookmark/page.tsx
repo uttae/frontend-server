@@ -3,9 +3,9 @@ import { SetSectionMaxWidth } from "@/contexts/SectionWidthContext";
 
 export default function BookmarkPage() {
   return (
-    <div>
+    <>
       <SetSectionMaxWidth value="s1" />
       <BookmarkFoldersView />
-    </div>
+    </>
   );
 }

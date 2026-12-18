@@ -155,7 +155,7 @@ it("opens the trip edit dialog from the menu item and closes the menu", async ()
 it("keeps the folder's second back link hidden on mobile", () => {
   const detail = document.createElement("div");
   detail.innerHTML = renderToStaticMarkup(
-    <BookmarkFolderDetailHeader folder={{ id: "folder", title: "맛집", color: "#ff0000" }} />,
+    <BookmarkFolderDetailHeader />,
   );
   expect(detail.querySelector<HTMLAnchorElement>('a[href="/bookmark"]')?.className).toContain("mobile:hidden");
 });

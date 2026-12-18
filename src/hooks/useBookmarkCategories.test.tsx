@@ -154,22 +154,34 @@ it("여러 폴더에 북마크 추가가 실패해도 두 목록을 다시 받�
   }
 });
 
-it("폴더 이름을 고치면 장소 개수는 두고 이름·색만 바로 바꾼 뒤 폴더 목록을 다시 받도록 표시한다", async () => {
+it("폴더 이름을 고치면 장소 개수는 두고 이름·색·아이콘만 바로 바꾼 뒤 폴더 목록을 다시 받도록 표시한다", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  api.updateCategory.mockResolvedValue({ categoryId: 1, name: "새 이름", colorCode: "#000000", placeCount: 0 });
+  api.updateCategory.mockResolvedValue({
+    categoryId: 1,
+    name: "새 이름",
+    colorCode: "#000000",
+    icon: "CAFE",
+    placeCount: 0,
+  });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(bookmarkCategoriesQueryKey("room"), [
-    { categoryId: 1, name: "맛집", colorCode: "#ffffff", placeCount: 3 },
+    { categoryId: 1, name: "맛집", colorCode: "#ffffff", icon: "BOOKMARK", placeCount: 3 },
   ]);
   const view = renderHooks(client, () => useUpdateBookmarkCategory());
   try {
     await view.mount();
     await act(async () => {
-      await view.result.current.mutateAsync({ roomId: "room", categoryId: 1, name: "새 이름", colorCode: "#000000" });
+      await view.result.current.mutateAsync({
+        roomId: "room",
+        categoryId: 1,
+        name: "새 이름",
+        colorCode: "#000000",
+        icon: "CAFE",
+      });
     });
 
     expect(client.getQueryData(bookmarkCategoriesQueryKey("room"))).toEqual([
-      { categoryId: 1, name: "새 이름", colorCode: "#000000", placeCount: 3 },
+      { categoryId: 1, name: "새 이름", colorCode: "#000000", icon: "CAFE", placeCount: 3 },
     ]);
     expect(client.getQueryState(bookmarkCategoriesQueryKey("room"))?.isInvalidated).toBe(true);
   } finally {

@@ -22,7 +22,9 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 async function renderFolder() {
   const container = document.createElement("div");
   const root = createRoot(container);
-  await act(async () => root.render(<BookmarkFolderDetailView folder={{ id: "1", title: "여행", color: "red" }} />));
+  await act(async () =>
+    root.render(<BookmarkFolderDetailView folder={{ id: "1", title: "여행", color: "red", icon: null }} />),
+  );
   return { container, unmount: () => act(async () => root.unmount()) };
 }
 

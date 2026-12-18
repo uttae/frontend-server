@@ -75,6 +75,7 @@ import { useSessionUser } from "@/hooks/useSessionUser";
 import { applyHostTransferToCache } from "@/lib/rooms/host-transfer-cache";
 import { readSessionUserId } from "@/lib/session-user-cache";
 import { evictRoomFromClientCaches } from "@/lib/stomp/forced-room-exit-dispatch";
+import type { BookmarkFolderIconName } from "@/types/bookmark";
 
 export function useRoomsList() {
   return useQuery({
@@ -571,8 +572,17 @@ export function useBookmarkCategories(roomId: string | null, options?: { enabled
 export function useCreateBookmarkCategory() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ roomId, name, colorCode }: { roomId: string; name: string; colorCode: string }) =>
-      createBookmarkCategory(roomId, { name, colorCode }),
+    mutationFn: ({
+      roomId,
+      name,
+      colorCode,
+      icon,
+    }: {
+      roomId: string;
+      name: string;
+      colorCode: string;
+      icon?: BookmarkFolderIconName;
+    }) => createBookmarkCategory(roomId, { name, colorCode, icon }),
     onSuccess: (created, { roomId }) => {
       appendBookmarkCategoryToCache(queryClient, roomId, created);
     },
@@ -592,16 +602,20 @@ export function useUpdateBookmarkCategory() {
       categoryId,
       name,
       colorCode,
+      icon,
     }: {
       roomId: string;
       categoryId: number;
       name: string;
       colorCode: string;
-    }) => updateBookmarkCategory(roomId, categoryId, { name, colorCode }),
+      icon?: BookmarkFolderIconName;
+    }) => updateBookmarkCategory(roomId, categoryId, { name, colorCode, icon }),
     onSuccess: (updated, { roomId, categoryId }) => {
       queryClient.setQueryData<BookmarkCategory[]>(bookmarkCategoriesQueryKey(roomId), (prev) =>
         prev?.map((c) =>
-          c.categoryId === categoryId ? { ...c, name: updated.name, colorCode: updated.colorCode } : c,
+          c.categoryId === categoryId
+            ? { ...c, name: updated.name, colorCode: updated.colorCode, icon: updated.icon ?? null }
+            : c,
         ),
       );
     },

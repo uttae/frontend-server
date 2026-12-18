@@ -39,7 +39,7 @@ it("keeps the selected category, applies rating/open filters, and reset clears a
     [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === text)!;
   await act(async () => button("음식점").click());
   expect(button("음식점").getAttribute("aria-pressed")).toBe("true");
-  expect(host.textContent).not.toContain("호텔");
+  expect(host.textContent).not.toContain("박물관");
   await act(async () => button("영업 중").click());
   const trigger = host.querySelector<HTMLButtonElement>('[role="combobox"][aria-label="평점 필터"]')!;
   expect(trigger.textContent).toBe("평점");
@@ -72,5 +72,5 @@ it("keeps the selected category, applies rating/open filters, and reset clears a
     open: "all",
   });
   expect(host.querySelector('[aria-label="평점 필터"]')).toBeNull();
-  expect(button("호텔")).toBeDefined();
+  expect(button("박물관")).toBeDefined();
 });

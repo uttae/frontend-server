@@ -16,6 +16,9 @@ vi.mock("@/hooks/useRooms", () => ({
 vi.mock("./BookmarkPlacePreviewCard", () => ({
   BookmarkPlacePreviewCard: () => null,
 }));
+vi.mock("@/hooks/usePlacePhotoUrl", () => ({
+  usePlacePhotoUrlQuery: () => ({ data: null }),
+}));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const flush = () =>

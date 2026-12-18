@@ -1,7 +1,6 @@
 import type { ComponentType } from "react";
 
 import {
-  TravelHotelIcon,
   TravelMuseumIcon,
   TravelRestaurantIcon,
   TravelThemeparkIcon,
@@ -24,13 +23,6 @@ export const MAP_PLACE_CATEGORIES: MapPlaceCategory[] = [
     searchQuery: "음식점",
     icon: TravelRestaurantIcon,
     googlePlaceTypeHint: "restaurant",
-  },
-  {
-    id: "lodging",
-    label: "호텔",
-    searchQuery: "호텔",
-    icon: TravelHotelIcon,
-    googlePlaceTypeHint: "lodging",
   },
   {
     id: "things_to_do",
