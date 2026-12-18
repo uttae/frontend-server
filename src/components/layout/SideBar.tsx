@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 
 import { useChat } from "@/hooks/useChat";
 import { useCurrentRoomId } from "@/hooks/use-room-id";
+import { mobileScheduleHref } from "@/lib/mobile-view";
 import { sidebarWireframeIcons as sidebarIcons, sidebarIcons as sharedSidebarIcons } from "@/lib/public-assets";
 import { MAIN_SIDEBAR_RAIL_WIDTH } from "@/lib/layout-tokens";
 
@@ -41,7 +42,9 @@ function SideBar() {
     >
       <nav aria-label="여행 주요 메뉴" className="flex w-full shrink-0 flex-col items-center">
         {SIDEBAR_ITEMS.map((item) => {
-          const href = item.key === "packing" ? (roomId ? `/packing/${roomId}` : null) : item.href;
+          let href: string | null = item.href;
+          if (item.key === "plan") href = mobileScheduleHref(pathname);
+          if (item.key === "packing") href = roomId ? `/packing/${roomId}` : null;
           return href ? (
             <SidebarNavItem
               key={item.key}

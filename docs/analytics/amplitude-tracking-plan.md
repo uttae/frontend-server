@@ -35,7 +35,7 @@
 | `view_place` | 사용자가 새로운 장소 상세를 조회했을 때 | 없음 | `interaction_source`, `place_category`, `rank_bucket`, `room_id` (확정된 방만, Amplitude) | Amplitude |
 | `add_to_itinerary` | 장소가 일정에 추가됐을 때 | `interaction_source`, `item_count_bucket`, `room_id` (Amplitude만) | `place_category` | 공통 |
 | `remove_from_itinerary` | 장소가 일정에서 제거됐을 때 | `item_count_bucket`, `room_id` (Amplitude만) | 없음 | Amplitude |
-| `reorder_itinerary` | 드래그 앤 드롭 일정 재정렬이 반영됐을 때 | `item_count_bucket`, `method=drag_drop`, `room_id` (Amplitude만) | 없음 | Amplitude |
+| `reorder_itinerary` | 순서 변경 모드에서 끌어 놓은 순서를 **완료**로 저장해 서버가 반영했을 때(저장 한 번에 한 번, 바뀐 순서가 없어 요청하지 않으면 보내지 않음) | `item_count_bucket`, `method=drag_drop`, `room_id` (Amplitude만) | 없음 | Amplitude |
 | `view_search_results` | 새로운 검색 결과 세대가 화면에 반영됐을 때 | `result_count_bucket`, `search_mode` | `room_id` (확정된 방만, Amplitude) | Amplitude |
 | `share` | 초대 링크 복사 또는 네이티브 공유가 성공했을 때 | `method`, `room_id` (Amplitude만) | `member_count_bucket`, `role` | 공통 |
 | `invite_code_issued` | 본인의 명시적 초대 코드 발급·재발급 POST 성공 | `room_id`, `role` | 없음 | Amplitude |

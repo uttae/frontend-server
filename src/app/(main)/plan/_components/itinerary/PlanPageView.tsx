@@ -1,29 +1,31 @@
 "use client";
 import { PlanLoadingSkeleton } from "../PlanLoadingSkeleton";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { useCreateRoomSchedule, useDeleteRoomSchedule, useRoomSchedules } from "@/hooks/useRooms";
+import { useDeleteRoomSchedule, useRoomSchedules } from "@/hooks/useRooms";
 import { usePlanMapFocusStore } from "@/stores/plan-map-focus-store";
+import { usePlanReorderDraftStore } from "@/stores/plan-reorder-draft-store";
 import { useSessionStore } from "@/stores/session-store";
-import { usePlanItineraryExpandedStore } from "@/stores/plan-itinerary-expanded-store";
-import { usePlanScheduleRouteVisibilityStore } from "@/stores/plan-schedule-route-visibility-store";
 
-import { dayNumberForInsertAfterDayIndex, mergeSchedulesWithPlaces, sortRoomSchedules } from "@/lib/plan/scheduleMerge";
+import { mergeSchedulesWithPlaces, sortRoomSchedules } from "@/lib/plan/scheduleMerge";
+import { MAIN_CARD_INNER_PADDING_X_CLASS, MAIN_SCROLLBAR_GUTTER_CLASS } from "@/lib/layout-tokens";
 import { cn } from "@/lib/utils";
-import { MAIN_CARD_INNER_PADDING_X_CLASS } from "@/lib/layout-tokens";
-import { MainPageHeader } from "@/components/layout/MainPageHeader";
+import { usePlanDayFilter, type MobilePlanDayFilter } from "@/stores/mobile-plan-day-filter-store";
 import { ConfirmDialog } from "@/components/settings/ConfirmDialog";
+import { Button } from "@/components/ui/button";
+import { usePlanReorder } from "@/hooks/usePlanReorder";
+import { usePlanReorderLeaveGuard } from "@/hooks/usePlanReorderLeaveGuard";
 
-import { usePlanScheduleDayReorder } from "@/hooks/usePlanScheduleDayReorder";
-import { PlanItemDragProvider, usePlanItemDragController } from "@/hooks/usePlanItemDragController";
 import { planCopy } from "@/lib/plan/planCopy";
 import { useRoomDetail } from "@/hooks/useRoomDetail";
 import { bucketMemberCount, toAnalyticsRoomRole } from "@/lib/analytics/context";
 import { AnalyticsEvents, trackAnalyticsEvent } from "@/lib/analytics/track";
 import { useMobileView } from "@/contexts/MobileViewContext";
 import { MobilePlanView } from "../mobile/MobilePlanView";
+import { PlanDayChipRow } from "../PlanDayChipRow";
+import { PlanReorderDiscardDialog, type PlanReorderDiscard } from "../PlanReorderDiscardDialog";
 import { PlanScheduleDayBlock } from "./PlanScheduleDayBlock";
 
 export function PlanPageView() {
@@ -54,29 +56,31 @@ export function PlanPageView() {
     scheduleId: number;
     isLast: boolean;
   } | null>(null);
-  const { mutateAsync: createScheduleAsync, isPending: isCreatingSchedule } = useCreateRoomSchedule();
 
   const scheduleList = useMemo(() => schedules ?? [], [schedules]);
   const sortedSchedules = useMemo(() => sortRoomSchedules(scheduleList), [scheduleList]);
 
-  const { getSectionProps, listContainerProps, isMovePending } = usePlanScheduleDayReorder({
-    roomId,
-    schedules: sortedSchedules,
-  });
+  const scheduleIds = useMemo(() => sortedSchedules.map((s) => s.scheduleId), [sortedSchedules]);
+  const [dayFilter, setDayFilter] = usePlanDayFilter(roomId, scheduleIds);
 
-  const planItemDrag = usePlanItemDragController(roomId);
+  const draftScheduleId = usePlanReorderDraftStore((s) => s.draftByRoomId[roomId]?.scheduleId ?? null);
+  const editingScheduleId = draftScheduleId !== null && scheduleIds.includes(draftScheduleId) ? draftScheduleId : null;
+  const reorder = usePlanReorder({ roomId, editingScheduleId, onEditingScheduleChange: clearPlanFocus });
+  const { cancel: cancelReorder, isSaving: isSavingOrder, hasChanges: hasOrderChanges } = reorder;
+  const [pendingDiscard, setPendingDiscard] = useState<PlanReorderDiscard | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  usePlanReorderLeaveGuard(hasOrderChanges, isSavingOrder, (proceed) => setPendingDiscard({ kind: "leave", proceed }));
 
-  const scheduleExpansionSyncKey = useMemo(() => sortedSchedules.map((s) => s.scheduleId).join(","), [sortedSchedules]);
-  const expansionRoomResetRevision = usePlanItineraryExpandedStore((s) => s.roomResetRevision);
-
-  useLayoutEffect(() => {
-    const ids =
-      scheduleExpansionSyncKey.length > 0
-        ? scheduleExpansionSyncKey.split(",").map(Number).filter(Number.isFinite)
-        : [];
-    usePlanItineraryExpandedStore.getState().syncScheduleExpansionState(ids);
-    usePlanScheduleRouteVisibilityStore.getState().syncRouteVisibility(ids);
-  }, [scheduleExpansionSyncKey, expansionRoomResetRevision]);
+  const handleSelectDay = (next: MobilePlanDayFilter) => {
+    if (editingScheduleId === null) {
+      if (next !== dayFilter) clearPlanFocus();
+      setDayFilter(next);
+      return;
+    }
+    if (next === "all" || next === editingScheduleId || isSavingOrder) return;
+    if (hasOrderChanges) setPendingDiscard({ kind: "switch-day", scheduleId: next });
+    else reorder.start(next);
+  };
 
   const planDays = useMemo(
     () => (scheduleList.length > 0 ? mergeSchedulesWithPlaces(scheduleList) : []),
@@ -108,23 +112,7 @@ export function PlanPageView() {
     );
   }, [dayToDelete, deleteSchedule, roomId]);
 
-  const handleInsertScheduleAfter = useCallback(
-    (dayIndex: number) => {
-      if (!roomId.length) return;
-      if (isCreatingSchedule) return;
-      const dayNumber = dayNumberForInsertAfterDayIndex(dayIndex);
-      void createScheduleAsync({ roomId, body: { dayNumber } }).catch((e) => {
-        toast.error(e instanceof Error && e.message.trim() ? e.message : "일차를 추가하지 못했어요.");
-      });
-    },
-    [createScheduleAsync, isCreatingSchedule, roomId],
-  );
-
   const showInitialLoading = Boolean(roomId.length > 0 && isPending && schedules === undefined);
-
-  const pageContentClassName = "overflow-x-auto pb-8";
-
-  const pageHeader = <MainPageHeader title="일정" description="여행 일정을 한 눈에 확인하세요." />;
 
   const deleteDayDialog = dayToDelete ? (
     <ConfirmDialog
@@ -150,7 +138,7 @@ export function PlanPageView() {
           schedules={sortedSchedules}
           isLoading={showInitialLoading}
           isError={isLoadingError}
-          menuDisabled={isCreatingSchedule || isDeletingSchedule || isMovePending}
+          menuDisabled={isDeletingSchedule}
           onRequestDeleteDay={handleDeleteScheduleDay}
         />
         {deleteDayDialog}
@@ -158,74 +146,104 @@ export function PlanPageView() {
     );
   }
 
-  if (showInitialLoading) {
-    return (
-      <div className={pageContentClassName}>
-        {pageHeader}
-        <PlanLoadingSkeleton />
-      </div>
-    );
-  }
+  const statusClassName = cn(
+    "rounded-xl border border-gray-border bg-white py-3 text-body-m-regular mobile:text-body-s-regular",
+    MAIN_CARD_INNER_PADDING_X_CLASS,
+  );
+
+  const visibleDays = planDays.flatMap((day, dayIndex) => {
+    const scheduleId = sortedSchedules[dayIndex]!.scheduleId;
+    if (editingScheduleId !== null) {
+      if (scheduleId !== editingScheduleId) return [];
+      return [
+        <PlanScheduleDayBlock
+          key={day.id}
+          roomId={roomId}
+          scheduleId={scheduleId}
+          title={day.dayLabel}
+          subtitle={day.dateLabel}
+          dateHeading={day.shortDateLabel}
+          reorder={{ scrollRef, disabled: isSavingOrder }}
+          isScheduleMenuDisabled
+        />,
+      ];
+    }
+    if (dayFilter !== "all" && dayFilter !== scheduleId) return [];
+    return [
+      <PlanScheduleDayBlock
+        key={day.id}
+        roomId={roomId}
+        scheduleId={scheduleId}
+        title={day.dayLabel}
+        subtitle={day.dateLabel}
+        dateHeading={day.shortDateLabel}
+        onRequestReorder={() => reorder.start(scheduleId)}
+        onRequestDeleteSchedule={() => handleDeleteScheduleDay(dayIndex)}
+        isScheduleMenuDisabled={isDeletingSchedule}
+      />,
+    ];
+  });
 
   return (
     <>
-      <div className={pageContentClassName}>
-        {pageHeader}
-
-        <div className="flex flex-col gap-2.5">
-          {isError ? (
-            <p
-              className={cn(
-                "rounded-xl border border-gray-border bg-white py-3 text-body-m-regular mobile:text-body-s-regular text-primary",
-                MAIN_CARD_INNER_PADDING_X_CLASS,
-              )}
+      <div ref={scrollRef} className={cn("min-h-0 flex-1 overflow-y-auto bg-fill", MAIN_SCROLLBAR_GUTTER_CLASS)}>
+        {scheduleIds.length > 0 ? (
+          <div className="sticky top-0 z-30 bg-fill px-5 py-4">
+            <PlanDayChipRow
+              scheduleIds={scheduleIds}
+              selected={editingScheduleId ?? dayFilter}
+              showAll={editingScheduleId === null}
+              onSelect={handleSelectDay}
             >
+              {editingScheduleId !== null ? (
+                <>
+                  <Button variant="outline" size="sm" disabled={isSavingOrder} onClick={cancelReorder}>
+                    취소
+                  </Button>
+                  <Button
+                    tone="brand"
+                    size="sm"
+                    loading={isSavingOrder}
+                    loadingLabel="저장 중"
+                    onClick={reorder.commit}
+                    className="shrink-0"
+                  >
+                    완료
+                  </Button>
+                </>
+              ) : null}
+            </PlanDayChipRow>
+          </div>
+        ) : null}
+        <div className="flex flex-col gap-2.5 px-5 pb-5">
+          {showInitialLoading ? <PlanLoadingSkeleton /> : null}
+          {isError ? (
+            <p className={cn(statusClassName, "text-primary")}>
               일정 목록을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.
             </p>
           ) : null}
-
-          {!isError && planDays.length === 0 ? (
-            <p
-              className={cn(
-                "rounded-xl border border-gray-border bg-white py-3 text-body-m-regular mobile:text-body-s-regular text-dark-gray",
-                MAIN_CARD_INNER_PADDING_X_CLASS,
-              )}
-            >
-              {planCopy.scheduleEmpty}
-            </p>
+          {!showInitialLoading && !isError && planDays.length === 0 ? (
+            <p className={cn(statusClassName, "text-dark-gray")}>{planCopy.scheduleEmpty}</p>
           ) : null}
-
-          {planDays.length > 0 ? (
-            <PlanItemDragProvider value={planItemDrag}>
-              <div className="space-y-2.5" {...listContainerProps}>
-                {planDays.map((day, dayIndex) => {
-                  const sectionProps = getSectionProps(dayIndex);
-
-                  return (
-                    <PlanScheduleDayBlock
-                      key={day.id}
-                      roomId={roomId}
-                      scheduleId={sortedSchedules[dayIndex]!.scheduleId}
-                      title={day.dayLabel}
-                      subtitle={day.dateLabel}
-                      dateHeading={day.shortDateLabel}
-                      onRequestDeleteSchedule={
-                        sortedSchedules[dayIndex] ? () => handleDeleteScheduleDay(dayIndex) : undefined
-                      }
-                      onRequestInsertScheduleAfter={
-                        sortedSchedules[dayIndex] ? () => handleInsertScheduleAfter(dayIndex) : undefined
-                      }
-                      isScheduleMenuDisabled={isCreatingSchedule || isDeletingSchedule || isMovePending}
-                      {...sectionProps}
-                    />
-                  );
-                })}
-              </div>
-            </PlanItemDragProvider>
-          ) : null}
+          {visibleDays}
         </div>
       </div>
       {deleteDayDialog}
+      {pendingDiscard ? (
+        <PlanReorderDiscardDialog
+          discard={pendingDiscard}
+          onConfirm={() => {
+            if (pendingDiscard.kind === "switch-day") {
+              reorder.start(pendingDiscard.scheduleId);
+            } else {
+              reorder.discard();
+              pendingDiscard.proceed();
+            }
+            setPendingDiscard(null);
+          }}
+          onCancel={() => setPendingDiscard(null)}
+        />
+      ) : null}
     </>
   );
 }

@@ -5,7 +5,7 @@ export function MapSearchIcon({
   size = 16,
   className,
 }: Readonly<{
-  name: "chevron-down" | "search" | "search-white" | "location" | "close" | "star" | "arrow-right";
+  name: "search" | "search-white" | "location" | "close" | "star" | "arrow-right";
   size?: number;
   className?: string;
 }>) {

@@ -16,14 +16,7 @@ it.each([
 
   const html = renderToStaticMarkup(
     <QueryClientProvider client={queryClient}>
-      <PlanPlaceCard
-        place={{ id: "1", title: "Place", googlePlaceId }}
-        itineraryItemCount={1}
-        displayOrderIndex={1}
-        isDragging={false}
-        onDragStart={() => {}}
-        onDragEnd={() => {}}
-      />
+      <PlanPlaceCard place={{ id: "1", title: "Place", googlePlaceId }} itineraryItemCount={1} displayOrderIndex={1} />
     </QueryClientProvider>,
   );
 

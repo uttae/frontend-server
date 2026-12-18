@@ -69,7 +69,8 @@ vi.mock("@/hooks/useRooms", () => ({
     isSuccess: true,
   }),
   useDeleteRoomSchedule: () => ({ mutate: vi.fn(), isPending: false }),
-  useCreateRoomSchedule: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useSaveScheduleItemOrder: () => ({ mutate: vi.fn(), isPending: false }),
+  useRoomMembers: () => ({ data: undefined }),
   useRoomSchedules: () => ({
     data: rooms.schedules,
     isSuccess: true,
@@ -809,10 +810,6 @@ it("shares one room subscription across route children and resets it on selected
 });
 
 vi.mock("@/hooks/useRoomDetail", () => ({ useRoomDetail: () => ({ data: undefined }) }));
-vi.mock("@/hooks/usePlanScheduleDayReorder", () => ({
-  usePlanScheduleDayReorder: () => ({ getSectionProps: () => ({}), listContainerProps: {}, isMovePending: false }),
-}));
-vi.mock("@/hooks/usePlanItemDropCommit", () => ({ usePlanItemDropCommit: () => ({ commitPlanItemDrop: vi.fn() }) }));
 vi.mock("@/app/(main)/plan/_components/itinerary/PlanScheduleDayBlock", () => ({ PlanScheduleDayBlock: () => null }));
 import { PlanPageView } from "@/app/(main)/plan/_components/itinerary/PlanPageView";
 

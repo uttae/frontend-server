@@ -51,7 +51,7 @@ export function PlanItemMemoReadOnly({
   return (
     <div className="flex w-full items-start gap-2 rounded-[12px] bg-fill-strong py-3 pl-5 pr-3 ring-[0.5px] ring-border">
       <div className="flex min-w-0 flex-1 items-start gap-1.5">
-        <span className="flex h-5 shrink-0 items-center text-icon">
+        <span className={PLAN_PLACE_CARD_TW.memoIconSlot}>
           <MemoIcon size={16} />
         </span>
         <p className="max-h-[3lh] min-w-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words text-body-s-regular text-text">
@@ -143,9 +143,9 @@ export function PlanItemMemoEditor({ roomId, scheduleId, itemId, memo, onClose }
           void form.handleSubmit();
         }}
       >
-        <div className={PLAN_PLACE_CARD_TW.editorSideLabelWrapper}>
+        <span className={PLAN_PLACE_CARD_TW.memoIconSlot}>
           <MemoIcon size={16} />
-        </div>
+        </span>
 
         <div className={PLAN_PLACE_CARD_TW.editorBody}>
           <form.Field name="memo" validators={{ onChange: scheduleItemMemoSchema }}>

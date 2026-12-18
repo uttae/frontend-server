@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useId, useState, useSyncExternalStore } from "react";
 
+import { GuardedLink } from "@/components/layout/GuardedLink";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
@@ -84,12 +84,12 @@ export function AnalyticsConsentSettingsView({
           브라우저의 분석 쿠키를 삭제합니다.
         </p>
       </details>
-      <Link
+      <GuardedLink
         href={AGREEMENT_PUBLIC_PATH.PRIVACY_POLICY}
         className="mt-4 block w-fit rounded-sm text-label-m-regular mobile:text-label-s-regular font-medium text-dark-gray underline underline-offset-4 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         개인정보 처리방침
-      </Link>
+      </GuardedLink>
       <DialogFooter className="mt-5">
         <Button variant="weak" onClick={onCancel}>
           취소

@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useMobileView } from "@/contexts/MobileViewContext";
 import { isChatPathname, isMobileMapPathname, isPlanPathname, CHAT_PATH, mobileScheduleHref } from "@/lib/mobile-view";
+import { GuardedLink } from "@/components/layout/GuardedLink";
 import { SidebarChatUnreadBadge } from "@/components/layout/SidebarChatUnreadBadge";
 import { cn } from "@/lib/utils";
 
@@ -45,11 +45,11 @@ export function MobileMainTabs() {
     <nav
       aria-label="모바일 주요 메뉴"
       data-mobile-main-tabs
-      className="shrink-0 border-t border-border-subtle bg-fill-subtle pb-[env(safe-area-inset-bottom)]"
+      className="relative z-30 shrink-0 border-t border-border-subtle bg-fill-subtle pb-[env(safe-area-inset-bottom)]"
     >
       <div className="grid grid-cols-4 px-3">
         {tabs.map(({ label, href, icon, active }) => (
-          <Link
+          <GuardedLink
             key={label}
             href={href}
             aria-label={label}
@@ -66,7 +66,7 @@ export function MobileMainTabs() {
             />
             <span>{label}</span>
             {label === "채팅" ? <SidebarChatUnreadBadge /> : null}
-          </Link>
+          </GuardedLink>
         ))}
       </div>
     </nav>

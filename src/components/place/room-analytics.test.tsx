@@ -194,10 +194,7 @@ it("keeps a deletion tied to the card's original room when props change during t
       place={{ id: "item-2", itemId: 2, title: "Place" }}
       itineraryItemCount={1}
       displayOrderIndex={1}
-      isDragging={false}
       scheduleTimeEdit={{ roomId, scheduleId: 1 }}
-      onDragStart={() => {}}
-      onDragEnd={() => {}}
     />
   );
   await render(card("room-a"));
@@ -269,8 +266,6 @@ it("keeps the extracted mobile delete sheet's room after its pending request com
       monthDayLabel="10/10"
       sheet={{ kind: "delete", place }}
       onChangeSheet={() => {}}
-      canInsert
-      onInsertFromSearch={() => {}}
       onPlaceAdded={() => {}}
     />
   );

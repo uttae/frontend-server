@@ -3,6 +3,7 @@
 import { useCallback, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
+import { interceptLeave } from "@/lib/leave-guard";
 import { isChatPathname, CHAT_PATH } from "@/lib/mobile-view";
 import type { ChatState } from "@/stores/chat-panel-store";
 import { useChatPanelStore } from "@/stores/chat-panel-store";
@@ -32,11 +33,14 @@ export function useChat() {
   }, [onChatRoute, pathname]);
 
   const openChat = useCallback(() => {
-    useChatPanelStore.getState().setMinimized(false);
-    if (!onChatRoute) {
-      pendingChatOrigin = pathname;
-      router.push(CHAT_PATH);
-    }
+    const open = () => {
+      useChatPanelStore.getState().setMinimized(false);
+      if (!onChatRoute) {
+        pendingChatOrigin = pathname;
+        router.push(CHAT_PATH);
+      }
+    };
+    if (onChatRoute || !interceptLeave(open)) open();
   }, [onChatRoute, pathname, router]);
 
   const leaveChat = useCallback(

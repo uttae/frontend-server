@@ -37,19 +37,15 @@ export { createRoom, deleteRoom, getRoomDetail, getRooms, regenerateInviteCode, 
 
 export type {
   RoomSchedule,
-  RoomScheduleCreateRequest,
-  RoomScheduleMoveRequest,
   RoomScheduleWithItems,
   GetRoomSchedulesOptions,
 } from "./schedules";
 
 export type {
   CreateScheduleItemResponse,
-  MoveScheduleItemToScheduleRequest,
   RoomScheduleItem,
   RoomScheduleItemCreateRequest,
   RoomScheduleItemUpdateRequest,
-  ReorderScheduleItemRequest,
   ScheduleItemRouteBatchItem,
   ScheduleItemRouteBatchRequestItem,
   ScheduleItemRouteLeg,
@@ -57,7 +53,7 @@ export type {
   UpdateTravelModeRequest,
 } from "./schedule-items";
 
-export { createRoomSchedule, deleteRoomSchedule, getRoomSchedules, moveRoomSchedule } from "./schedules";
+export { deleteRoomSchedule, getRoomSchedules } from "./schedules";
 
 export {
   createScheduleItem,
@@ -65,8 +61,7 @@ export {
   getScheduleItems,
   getScheduleItemRoute,
   getScheduleItemRoutesBatch,
-  moveScheduleItemToSchedule,
-  reorderScheduleItem,
+  saveScheduleItemOrder,
   updateScheduleItem,
   updateScheduleItemTravelMode,
 } from "./schedule-items";

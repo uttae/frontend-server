@@ -206,6 +206,17 @@ export function moveMapTo(
   return stop;
 }
 
+export function fitMapToLocations(map: google.maps.Map, locations: readonly google.maps.LatLngLiteral[]): void {
+  const [only] = locations;
+  if (locations.length === 1 && only) {
+    moveMapTo(map, only, { zoom: 16 });
+    return;
+  }
+  const bounds = new google.maps.LatLngBounds();
+  locations.forEach((location) => bounds.extend(location));
+  map.fitBounds(bounds, 80);
+}
+
 export function normalizeGooglePlaceResourceId(id: string): string {
   const prefix = "places/";
   return id.startsWith(prefix) ? id.slice(prefix.length) : id;

@@ -1,12 +1,12 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { useEffect, useRef, useState } from "react";
 
+import { ChevronDownIcon } from "@/assets/icons";
 import { Chip } from "@/components/ui/chip";
 import { Select, SelectContent, SelectItem } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 import { MapChipToggle } from "./MapChipToggle";
-import { MapSearchIcon } from "./MapSearchIcon";
 import { RATING_OPTIONS, type OpenValue, type RatingValue } from "./map-filters";
 
 type MapFilterProps = {
@@ -29,7 +29,7 @@ export default function MapFilter({
   const isOpenOnly = openNow === "open";
 
   return (
-    <div className={cn("flex flex-nowrap gap-1.5", className)}>
+    <div className={cn("flex flex-nowrap gap-1", className)}>
       <RatingSelect value={rating} onChange={setRating} onOpenChange={onRatingDropdownOpenChange} />
       <MapChipToggle pressed={isOpenOnly} onPressedChange={(pressed) => setOpenNow(pressed ? "open" : "all")}>
         영업 중
@@ -84,7 +84,7 @@ function RatingSelect({
       <Chip variant="outline" size="md" selected={isActive} render={<SelectPrimitive.Trigger aria-label="평점 필터" />}>
         <span>{triggerLabel}</span>
         <SelectPrimitive.Icon className="flex shrink-0 transition-transform data-popup-open:rotate-180 motion-reduce:transition-none">
-          <MapSearchIcon name="chevron-down" />
+          <ChevronDownIcon size={16} />
         </SelectPrimitive.Icon>
       </Chip>
       <SelectContent ref={popupRef} className="w-max min-w-[136px]">

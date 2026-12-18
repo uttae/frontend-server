@@ -18,7 +18,7 @@ export const MAP_DETAIL_PANEL_COVER_WIDTH = `calc(0.625rem + ${MAP_DETAIL_PANEL_
 export const PLAN_PLACE_CARD_MIN_SIZE_REM = "6rem" as const;
 
 export const PLAN_PLACE_CARD_TW = {
-  article: "flex flex-col rounded-[12px] bg-fill-elevate px-3 pt-3 ring-[0.5px] ring-border-subtle",
+  article: "flex flex-col rounded-md bg-fill-elevate px-3 pt-3 shadow-[0_1px_4px_#0000000d]",
   contents: "flex min-w-0 items-start gap-3.5 pb-3",
   placeInfo: "flex min-w-0 flex-1 items-center gap-3",
   thumbnail: "relative size-25 shrink-0 overflow-hidden rounded-md bg-fill-strong",
@@ -36,10 +36,10 @@ export const PLAN_PLACE_CARD_TW = {
     "flex min-h-9 shrink-0 cursor-pointer items-center rounded-md px-2.5 py-2 text-body-s-emphasis text-text transition-colors hover:bg-fill disabled:cursor-not-allowed disabled:opacity-50 [&>span]:px-1.5",
   actionButtonTrailing: "pr-1",
   actionIcon: "shrink-0 text-icon group-data-filled:text-primary",
-  memoActionIcon: "shrink-0 text-icon-subtle group-data-filled:text-primary",
+  memoActionIcon: "shrink-0 text-icon",
   editorModule:
-    "relative flex w-full items-start gap-3 rounded-[12px] bg-fill-strong px-4 py-3 ring-[0.5px] ring-border text-body-s-regular mobile:text-body-xs-regular text-text",
-  editorSideLabelWrapper: "flex shrink-0 flex-col items-center justify-center gap-1 pt-0.5 text-dark-gray",
+    "relative flex w-full items-start gap-1.5 rounded-[12px] bg-fill-strong py-3 pl-5 pr-3 ring-[0.5px] ring-border text-body-s-regular mobile:text-body-xs-regular text-text",
+  memoIconSlot: "flex h-5 shrink-0 items-center text-icon",
   editorSideLabelText: "text-body-xs-emphasis font-medium leading-none text-dark-gray",
   editorBody: "flex min-w-0 flex-1 flex-col gap-2",
   editorFooterRow: "-mt-1 flex flex-wrap items-start justify-end gap-2 text-body-xs-regular",
