@@ -6,6 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/analytics/client", () => ({
   revokeGoogleAnalyticsConsent: vi.fn(),
 }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
+  useRouter: () => ({ push: vi.fn() }),
+}));
 import { createAnalyticsConsentStore } from "@/lib/analytics/consent-store";
 import { readAnalyticsConsentCookie, writeAnalyticsConsentCookie } from "@/lib/analytics/consent-cookie";
 import { revokeGoogleAnalyticsConsent } from "@/lib/analytics/client";

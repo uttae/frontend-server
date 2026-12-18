@@ -18,15 +18,7 @@ vi.mock("@/lib/rooms", async (importOriginal) => ({
 vi.mock("@/lib/plan/scheduleItemPlaces", () => ({
   removeScheduleItemFromPlanPlacesCache: vi.fn(),
 }));
-import { roomSchedulesQueryKey, scheduleItemsQueryKey } from "@/lib/query-keys";
-import {
-  useMoveRoomSchedule,
-  useDeleteRoomSchedule,
-  useDeleteScheduleItem,
-  useMoveScheduleItemToSchedule,
-  useUpdateRoom,
-  useDeleteRoom,
-} from "./useRooms";
+import { useDeleteRoomSchedule, useDeleteScheduleItem, useUpdateRoom, useDeleteRoom } from "./useRooms";
 let client: QueryClient;
 beforeEach(() => {
   client = new QueryClient();
@@ -37,10 +29,8 @@ beforeEach(() => {
   client.setQueryData(["room-expenses", "other", "list"], []);
 });
 it.each([
-  ["day reordering", useMoveRoomSchedule, { roomId: "r", scheduleId: 1, targetDayNumber: 2 }],
   ["day deletion/final clear", useDeleteRoomSchedule, { roomId: "r", scheduleId: 1 }],
   ["place deletion", useDeleteScheduleItem, { roomId: "r", scheduleId: 1, itemId: 2 }],
-  ["place move", useMoveScheduleItemToSchedule, { roomId: "r", sourceScheduleId: 1, targetScheduleId: 2, itemId: 2 }],
   ["date shortening", useUpdateRoom, { roomId: "r", data: { endDate: "2026-09-09" } }],
 ] as const)("refreshes list and summary after %s", async (_, hook, variables) => {
   hook();
@@ -55,29 +45,4 @@ it("evicts expenses on room deletion", async () => {
   expect(client.getQueryData(["room-expenses", "r", "list"])).toBeUndefined();
   expect(client.getQueryData(["room-expenses", "r", "summary"])).toBeUndefined();
   expect(client.getQueryData(["room-expenses", "other", "list"])).toEqual([]);
-});
-it("refreshes both days after a place move, but leaves expenses alone when the move failed", async () => {
-  useMoveScheduleItemToSchedule();
-  for (const scheduleId of [1, 2]) client.setQueryData(scheduleItemsQueryKey("r", scheduleId), []);
-  await mock.mutation.mock.lastCall![0].onSettled(undefined, new Error("failed"), {
-    roomId: "r",
-    sourceScheduleId: 1,
-    targetScheduleId: 2,
-    itemId: 2,
-    targetOrderIndex: 0,
-  });
-  for (const scheduleId of [1, 2])
-    expect(client.getQueryState(scheduleItemsQueryKey("r", scheduleId))?.isInvalidated).toBe(true);
-  expect(client.getQueryState(["room-expenses", "r", "list"])?.isInvalidated).toBe(false);
-});
-it("refreshes the room schedules after day reordering whether or not it saved", async () => {
-  useMoveRoomSchedule();
-  client.setQueryData(roomSchedulesQueryKey("r"), []);
-  await mock.mutation.mock.lastCall![0].onSettled(undefined, new Error("failed"), {
-    roomId: "r",
-    scheduleId: 1,
-    targetDayNumber: 2,
-  });
-  expect(client.getQueryState(roomSchedulesQueryKey("r"))?.isInvalidated).toBe(true);
-  expect(client.getQueryState(["room-expenses", "r", "list"])?.isInvalidated).toBe(false);
 });

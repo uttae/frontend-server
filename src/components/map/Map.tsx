@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Bookmark } from "lucide-react";
 import {
   AdvancedMarker,
   InfoWindow,
@@ -18,6 +17,7 @@ import {
 import { useMobileView } from "@/contexts/MobileViewContext";
 import { useSelectedPlace } from "@/contexts/SelectedPlaceContext";
 import {
+  fitMapToLocations,
   MAP_MAX_ZOOM,
   MAP_MIN_ZOOM,
   MAP_PAN_RESTRICTION,
@@ -45,10 +45,11 @@ import { usePlanMapFocusStore } from "@/stores/plan-map-focus-store";
 import { usePlanItineraryStopNormalizedPlaceIds } from "@/hooks/usePlanItineraryStopNormalizedPlaceIds";
 import { useRoomDetail } from "@/hooks/useRoomDetail";
 import { useBookmarkCategories, useRoomsList } from "@/hooks/useRooms";
-import { RouteIcon } from "@/assets/icons";
+import { MinusIcon, PlusIcon, RouteIcon, SavedIcon } from "@/assets/icons";
 import { BOOKMARK_FOLDER_ICON_GLYPHS } from "@/app/(main)/bookmark/_components/BookmarkFolderIcon";
 import { BOOKMARK_FOLDER_DEFAULT_ICON } from "@/types/bookmark";
 import { MapPinIcon } from "@/components/icons";
+import { cn } from "@/lib/utils";
 import { MapPinWithPlaceName, MapPlaceName } from "@/components/map/MapPinWithPlaceName";
 import { MapBookmarkPins } from "./MapBookmarkPins";
 import { MAP_PIN_SELECTED_DISPLAY_SIZE_PX, mapPinBodyBorderProps } from "./map-pin-stroke";
@@ -65,7 +66,6 @@ import type { OpenValue, RatingValue } from "./map-filters";
 export type MapRouteView = PlanItineraryRouteDay & {
   camera: { kind: "fit" | "pan" | "place"; seq: number };
   locations: ReadonlyArray<{ itemId: number; lat: number; lng: number }>;
-  expanded: boolean;
   candidate: {
     googlePlaceId: string;
     location: google.maps.LatLngLiteral | null;
@@ -116,7 +116,7 @@ function SelectedPlaceController() {
 
 const VIEWPORT_PERSIST_DEBOUNCE_MS = 400;
 
-const ZOOM_CONTROL_CLEARANCE_PX = 24 + 40 + 12;
+const ZOOM_CONTROL_CLEARANCE_PX = 24 + 46 + 12;
 
 function MapBootstrapSync({
   ready,
@@ -270,13 +270,10 @@ function MapSearchResultPins() {
     )
       return;
     fittedItemsRef.current = items;
-    if (items.length === 1) {
-      moveMapTo(map, items[0].location, { zoom: 16 });
-    } else {
-      const bounds = new google.maps.LatLngBounds();
-      items.forEach((item) => bounds.extend(item.location));
-      map.fitBounds(bounds, 80);
-    }
+    fitMapToLocations(
+      map,
+      items.map((item) => item.location),
+    );
     return settleSearchSnapshotAfterMove(map);
   }, [map, isMobileDevice, pinsFocus, kind, status, items]);
 
@@ -359,6 +356,57 @@ function MapSearchResultPins() {
   );
 }
 
+function MapLayerToggle({
+  pressed,
+  ...props
+}: Readonly<{ pressed: boolean } & Pick<ComponentProps<"button">, "onClick" | "aria-label" | "title" | "children">>) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      className={cn(
+        "pointer-events-auto flex size-11.5 cursor-pointer items-center justify-center rounded-full border transition-colors",
+        pressed
+          ? "border-primary bg-primary text-icon-inverse"
+          : "border-border bg-fill-subtle text-icon hover:bg-fill",
+      )}
+      {...props}
+    />
+  );
+}
+
+function MapZoomControl() {
+  const map = useMap();
+
+  const stepZoom = (delta: number) => {
+    const zoom = map?.getZoom();
+    if (!map || zoom === undefined) return;
+    map.setZoom(zoom + delta);
+  };
+
+  return (
+    <div className="pointer-events-auto grid h-23 w-11.5 grid-rows-[1fr_1px_1fr] overflow-hidden rounded-[12px] border border-border bg-fill-subtle text-icon">
+      <button
+        type="button"
+        aria-label="확대"
+        onClick={() => stepZoom(1)}
+        className="flex cursor-pointer items-center justify-center transition-colors hover:bg-fill"
+      >
+        <PlusIcon size={20} />
+      </button>
+      <span className="bg-border" />
+      <button
+        type="button"
+        aria-label="축소"
+        onClick={() => stepZoom(-1)}
+        className="flex cursor-pointer items-center justify-center transition-colors hover:bg-fill"
+      >
+        <MinusIcon size={20} />
+      </button>
+    </div>
+  );
+}
+
 export default function TripMap({
   routeView,
   onOpenRouteView,
@@ -370,7 +418,8 @@ export default function TripMap({
 } = {}) {
   const pathname = usePathname();
   const isPlanPage = isPlanPath(pathname ?? "") || isMobileMapPathname(pathname ?? "");
-  const planStopPlaceIds = usePlanItineraryStopNormalizedPlaceIds(isPlanPage);
+  const [showRoute, setShowRoute] = useState(true);
+  const planStopPlaceIds = usePlanItineraryStopNormalizedPlaceIds(isPlanPage, showRoute);
 
   const { selectedPlace, setSelectedPlace } = useSelectedPlace();
   const { isMobileDevice } = useMobileView();
@@ -511,22 +560,18 @@ export default function TripMap({
   };
 
   const bookmarkToggle = (
-    <button
-      type="button"
+    <MapLayerToggle
+      pressed={showBookmarkPins}
       onClick={() => setShowBookmarkPins((v) => !v)}
-      aria-pressed={showBookmarkPins}
       aria-label={showBookmarkPins ? "북마크 장소 표시 끄기" : "북마크 장소 표시 켜기"}
       title="북마크 장소 표시"
-      className={`pointer-events-auto flex h-10 w-10 cursor-pointer items-center justify-center rounded-full shadow-md ring-2 ring-black/5 transition ${
-        showBookmarkPins ? "bg-primary text-white" : "bg-white text-dark-gray hover:bg-gray-50"
-      }`}
     >
-      <Bookmark className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-    </button>
+      <SavedIcon size={20} />
+    </MapLayerToggle>
   );
 
   return (
-    <div className="relative h-full min-h-0 w-full min-w-0" data-map-controls-inset={isMobileDevice ? undefined : ""}>
+    <div className="relative h-full min-h-0 w-full min-w-0">
       <div className="absolute inset-0 min-h-0 overflow-hidden">
         {!bootstrap.ready ? (
           <div className="h-full w-full bg-[#e8e6e3]" aria-busy="true" aria-label="지도 위치 불러오는 중" />
@@ -541,7 +586,6 @@ export default function TripMap({
             mapId="DEMO_MAP_ID"
             gestureHandling="greedy"
             disableDefaultUI
-            zoomControl
             streetViewControl={false}
             mapTypeControl={false}
             fullscreenControl={false}
@@ -564,7 +608,7 @@ export default function TripMap({
               <RouteViewMarkers routeView={routeView} />
             ) : (
               <>
-                <PlanItineraryMapRoutes />
+                <PlanItineraryMapRoutes routeVisible={showRoute} />
                 <MapDiscoverPlaces
                   selectedCategoryId={selectedCategoryId}
                   rating={rating}
@@ -582,11 +626,19 @@ export default function TripMap({
 
             {!routeView && <SelectedPlaceMarker />}
 
-            {routeView || isMobileDevice ? null : (
-              <MapControl position={ControlPosition.RIGHT_BOTTOM}>
-                <div className="mr-6">{bookmarkToggle}</div>
-              </MapControl>
-            )}
+            <MapControl position={ControlPosition.RIGHT_BOTTOM}>
+              <div className="mr-6 mb-5 flex flex-col items-end gap-3">
+                {routeView || isMobileDevice ? null : (
+                  <>
+                    <MapLayerToggle pressed={showRoute} onClick={() => setShowRoute((v) => !v)} aria-label="경로 보기">
+                      <RouteIcon size={20} />
+                    </MapLayerToggle>
+                    {bookmarkToggle}
+                  </>
+                )}
+                <MapZoomControl />
+              </div>
+            </MapControl>
           </GoogleMap>
         )}
       </div>
@@ -630,9 +682,9 @@ export default function TripMap({
                   type="button"
                   onClick={onOpenRouteView}
                   aria-label="경로 보기"
-                  className="pointer-events-auto flex size-[42px] cursor-pointer items-center justify-center rounded-full bg-primary text-icon-inverse shadow-md transition-colors active:bg-primary-strong"
+                  className="pointer-events-auto flex size-11.5 cursor-pointer items-center justify-center rounded-full border border-primary bg-primary text-icon-inverse transition-colors active:bg-primary-strong"
                 >
-                  <RouteIcon size={24} />
+                  <RouteIcon size={20} />
                 </button>
               ) : null}
               {bookmarkToggle}
@@ -652,7 +704,6 @@ function RouteViewMarkers({ routeView }: Readonly<{ routeView: MapRouteView }>) 
         camera={routeView.camera}
         locations={routeView.locations}
         focusedItemId={routeView.focusedItemId}
-        expanded={routeView.expanded}
         candidate={routeView.candidate}
       />
       {routeView.candidate?.location ? (

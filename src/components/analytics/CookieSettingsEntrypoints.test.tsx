@@ -8,6 +8,10 @@ vi.mock("@/components/mobile/MobileChrome", () => ({
   MobileChrome: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 vi.mock("sonner", () => ({ Toaster: () => null }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
+  useRouter: () => ({ push: vi.fn() }),
+}));
 vi.mock("@/lib/analytics/runtime", () => ({
   analyticsRuntime: { enabled: false },
 }));

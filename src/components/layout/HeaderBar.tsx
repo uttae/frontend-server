@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
@@ -26,6 +25,7 @@ import { useCurrentRoomId } from "@/hooks/use-room-id";
 import { useRoomDetail } from "@/hooks/useRoomDetail";
 import { useRoomsList } from "@/hooks/useRooms";
 import { formatRoomTripSubtitle, tripYmdBoundsFromRoomSources } from "@/lib/plan/tripRange";
+import { GuardedLink } from "./GuardedLink";
 import { HeaderMemberPreview } from "./HeaderMemberPreview";
 import { FEEDBACK_FORM_CLICKED_KEY } from "./sidebarFeedbackForm";
 
@@ -120,28 +120,28 @@ const HeaderBar = ({
         >
           <div className="flex min-w-0 flex-1 items-center gap-2 pe-5">
             {mobileBackHref ? (
-              <Link
+              <GuardedLink
                 href={mobileBackHref}
                 aria-label={mobileBackLabel}
                 className="flex size-11 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-primary"
               >
                 <ChevronLeftIcon className="text-icon" />
-              </Link>
+              </GuardedLink>
             ) : (
-              <Link
+              <GuardedLink
                 href="/home"
                 aria-label="홈으로 이동"
                 className="flex size-11 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-primary"
               >
                 <BrandLogo variant="symbol" size="sm" alt="" />
-              </Link>
+              </GuardedLink>
             )}
             <div className="min-w-0 flex-1">{mobileTitle}</div>
           </div>
           {!mobileBackHref ? (
             <div className="flex shrink-0 items-center">
               {showMapShortcut ? (
-                <Link
+                <GuardedLink
                   href={mapHref}
                   aria-label={isMapPanel ? "일정 보기" : "지도 보기"}
                   className="flex size-11 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
@@ -153,7 +153,7 @@ const HeaderBar = ({
                       mask: `url('${isMapPanel ? mobileIcon.calendar : mobileIcon.map}') center / contain no-repeat`,
                     }}
                   />
-                </Link>
+                </GuardedLink>
               ) : null}
               <DropdownMenu open={menuOpen} onOpenChange={(open) => setMenuState({ path: pathname, open })}>
                 <DropdownMenuTrigger
@@ -170,7 +170,7 @@ const HeaderBar = ({
                   <DropdownMenuItem onClick={() => setEditOpen(true)}>
                     <MobileMenuIcon src={mobileIcon.edit} />방 정보 수정
                   </DropdownMenuItem>
-                  <DropdownMenuLinkItem render={<Link href="/member-settings" />}>
+                  <DropdownMenuLinkItem render={<GuardedLink href="/member-settings" />}>
                     <MobileMenuIcon src={mobileIcon.members} />
                     초대하기
                   </DropdownMenuLinkItem>
@@ -191,13 +191,13 @@ const HeaderBar = ({
       ) : (
         <div className="flex min-h-17 items-center">
           <div className="flex shrink-0 items-center justify-center" style={{ width: MAIN_SIDEBAR_RAIL_WIDTH }}>
-            <Link
+            <GuardedLink
               href="/home"
               className="flex size-11 items-center justify-center rounded-full"
               aria-label="홈으로 이동"
             >
               <BrandLogo variant="symbol" size="sm" alt="" />
-            </Link>
+            </GuardedLink>
           </div>
           <div className="flex min-w-0 flex-1 items-center justify-between gap-5 ps-5 pe-3 @min-[480px]/header:pe-5">
             <div className="min-w-0">

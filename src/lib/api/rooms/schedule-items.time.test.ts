@@ -30,18 +30,11 @@ describe("schedule time JSON contract", () => {
     await api.createScheduleItem("room", 10, body);
     expect(JSON.parse(apiFetch.mock.calls[0][1].body)).toEqual(body);
   });
-  it("reads endTime unchanged through list, reorder, move and travel mode responses", async () => {
+  it("reads endTime unchanged through list and travel mode responses", async () => {
     const item = { startTime: "23:00", endTime: "01:00" };
     apiFetch.mockImplementation(async () => new Response(JSON.stringify([item])));
     expect(await api.getScheduleItems("room", 10)).toEqual([item]);
-    expect(await api.reorderScheduleItem("room", 10, 1, { newOrderIndex: 1 })).toEqual([item]);
     apiFetch.mockImplementation(async () => new Response(JSON.stringify(item)));
-    expect(
-      await api.moveScheduleItemToSchedule("room", 10, 1, {
-        targetScheduleId: 11,
-        targetOrderIndex: 0,
-      }),
-    ).toEqual(item);
     expect(
       await api.updateScheduleItemTravelMode("room", 10, 1, {
         travelMode: "WALKING",

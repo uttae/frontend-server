@@ -7,7 +7,7 @@ import { PlanDaySection } from "./PlanDaySection";
 let host: HTMLDivElement;
 let root: Root;
 const outer = vi.fn();
-const addDay = vi.fn();
+const reorderDay = vi.fn();
 const hostEvents = { onClick: outer, onMouseDown: outer, onPointerDown: outer, onTouchStart: outer };
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -26,7 +26,7 @@ it("keeps menu trigger and portal actions out of the day host while retaining ke
   await act(async () =>
     root.render(
       <div {...hostEvents}>
-        <PlanDaySection title="1일차" onRequestInsertScheduleAfter={addDay} />
+        <PlanDaySection title="1일차" onRequestReorder={reorderDay} />
       </div>,
     ),
   );
@@ -42,7 +42,7 @@ it("keeps menu trigger and portal actions out of the day host while retaining ke
     await act(async () => item.dispatchEvent(new MouseEvent(type, { bubbles: true })));
   }
   await act(async () => item.click());
-  expect(addDay).toHaveBeenCalledOnce();
+  expect(reorderDay).toHaveBeenCalledOnce();
   expect(outer).not.toHaveBeenCalled();
   await act(async () =>
     trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true })),
@@ -50,5 +50,4 @@ it("keeps menu trigger and portal actions out of the day host while retaining ke
   expect(trigger.getAttribute("aria-expanded")).toBe("true");
   await act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
-  expect(document.querySelector('[aria-controls$="-panel"]')?.getAttribute("aria-expanded")).toBe("true");
 });

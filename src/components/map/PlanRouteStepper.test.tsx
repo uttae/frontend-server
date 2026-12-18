@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { PlanPlace } from "@/lib/plan/types";
 import { scheduleItemsQueryKey } from "@/lib/query-keys";
 import { PLAN_MAP_FOCUS_NO_LOCATION_MESSAGE, usePlanMapFocusStore } from "@/stores/plan-map-focus-store";
+import { usePlanReorderDraftStore } from "@/stores/plan-reorder-draft-store";
 
 import { PlanRouteStepper } from "./PlanRouteStepper";
 
@@ -41,6 +42,7 @@ beforeEach(async () => {
   document.body.append(host);
   root = createRoot(host);
   usePlanMapFocusStore.setState({ focus: null });
+  usePlanReorderDraftStore.setState({ draftByRoomId: {} });
   await act(async () =>
     root.render(
       <QueryClientProvider client={queryClient}>
@@ -89,4 +91,14 @@ it("keeps places without a location in the order and tells the user the map cann
   await act(async () => button("다음 장소").click());
   expect(usePlanMapFocusStore.getState().focus).toMatchObject({ itemId: 3, location: null, source: "stepper" });
   expect(state.toast).toHaveBeenCalledWith(PLAN_MAP_FOCUS_NO_LOCATION_MESSAGE);
+});
+
+it("follows the reorder draft order like the cards and pins", async () => {
+  await act(async () => usePlanReorderDraftStore.getState().setDraft("room", { scheduleId: 10, itemIds: [3, 1, 2] }));
+  await act(async () => focusItem(3));
+  expect(position()).toBe("1/3");
+  expect(button("이전 장소").disabled).toBe(true);
+  await act(async () => button("다음 장소").click());
+  expect(usePlanMapFocusStore.getState().focus).toMatchObject({ itemId: 1, source: "stepper" });
+  expect(position()).toBe("2/3");
 });

@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 
-import { useExpenseContext } from "@/components/expenses/ExpenseProvider";
 import type { MapRouteView } from "@/components/map";
 import { MapCloseButton } from "@/components/map/MapCloseButton";
 import { usePlaceDetailData } from "@/components/place/usePlaceDetailData";
@@ -12,11 +11,10 @@ import { useSelectedPlace } from "@/contexts/SelectedPlaceContext";
 import { useCurrentRoomId } from "@/hooks/use-room-id";
 import { usePrefetchScheduleRoutes } from "@/hooks/usePrefetchScheduleRoutes";
 import { useRoomSchedules, useSchedulePlanPlaces } from "@/hooks/useRooms";
-import { expensesInScope } from "@/lib/expenses/expense-scope";
 import { normalizeGooglePlaceResourceId } from "@/lib/maps";
 import { buildMapRouteHref, MOBILE_MAP_PATH } from "@/lib/mobile-view";
 import { insertAnchorAfterItem } from "@/lib/plan/insertPosition";
-import { formatMonthDayKo, summarizePlaceExpenses } from "@/lib/plan/mobilePlanFormat";
+import { formatMonthDayKo } from "@/lib/plan/mobilePlanFormat";
 import { scheduleIdsToRouteColors, sortedScheduleIdsForRouteColors } from "@/lib/plan/planRouteDayColors";
 import { schedulePlanPlacesQueryOptions } from "@/lib/plan/scheduleItemPlaces";
 import { sortRoomSchedules } from "@/lib/plan/scheduleMerge";
@@ -25,7 +23,6 @@ import { cn } from "@/lib/utils";
 
 import {
   MobilePlanPlaceSheets,
-  openPlaceExpenses,
   type MobilePlanPlaceSheet,
 } from "@/app/(main)/plan/_components/mobile/MobilePlanPlaceSheets";
 import { useMobileAddPlaceSearch } from "@/app/(main)/plan/_components/mobile/useMobileAddPlaceSearch";
@@ -89,7 +86,6 @@ export function useMobileRouteView({
   const { roomId } = useCurrentRoomId();
   const rid = typeof roomId === "string" ? roomId.trim() : "";
   const { setSelectedPlace } = useSelectedPlace();
-  const expenses = useExpenseContext();
 
   const schedulesQuery = useRoomSchedules(rid || null);
   const schedules = useMemo(() => sortRoomSchedules(schedulesQuery.data ?? []), [schedulesQuery.data]);
@@ -204,14 +200,6 @@ export function useMobileRouteView({
     const kind = cameraKind ?? (entry.scheduleId === focused?.scheduleId ? "pan" : "fit");
     setFocus((prev) => ({ key: entry.key, index, camera: { kind, seq: prev.camera.seq + 1 } }));
   };
-  const setExpandedAndRecenter = (next: boolean) => {
-    setExpanded(next);
-    setFocus((prev) => ({
-      key: prev.key ?? focused?.key ?? null,
-      index: focusedIndex,
-      camera: { kind: "pan", seq: prev.camera.seq + 1 },
-    }));
-  };
 
   const closeCandidate = () => {
     if (!candidate) return;
@@ -254,7 +242,6 @@ export function useMobileRouteView({
       },
       camera: focus.key === null ? { kind: "place", seq: 0 } : focus.camera,
       locations,
-      expanded: isExpanded,
       candidate:
         ghostOnMap && candidate
           ? {
@@ -324,9 +311,6 @@ export function useMobileRouteView({
     if (left !== null) nav.scrollTo({ left, behavior: "smooth" });
   }, [active, tabDayNumber]);
 
-  const itemExpenses = (scheduleId: number, itemId: number) =>
-    expensesInScope(expenses.list.data ?? [], { scheduleId, scheduleItemId: itemId, label: "" });
-
   function renderEntry(entry: StripEntry, index: number): ReactNode {
     if (entry.kind === "empty") return <MobileRouteEmptyDayCard dayNumber={entry.dayNumber} />;
     if (entry.kind === "candidate")
@@ -339,9 +323,9 @@ export function useMobileRouteView({
           expanded={isExpanded}
           onExpand={() => {
             if (index !== focusedIndex) focusEntry(index);
-            setExpandedAndRecenter(true);
+            setExpanded(true);
           }}
-          onCollapse={() => setExpandedAndRecenter(false)}
+          onCollapse={() => setExpanded(false)}
           detailActive={index === focusedIndex}
         />
       );
@@ -351,18 +335,19 @@ export function useMobileRouteView({
         orderNumber={entry.orderNumber}
         badgeColor={dayColor(entry.scheduleId)}
         highlighted={addPlace.recentlyAddedItemId === entry.itemId}
-        expenseSummary={summarizePlaceExpenses(itemExpenses(entry.scheduleId, entry.itemId))}
-        canAddExpense={expenses.canManage}
         expanded={isExpanded}
         onExpand={() => {
           if (index !== focusedIndex) focusEntry(index);
-          setExpandedAndRecenter(true);
+          setExpanded(true);
         }}
-        onCollapse={() => setExpandedAndRecenter(false)}
-        onOpenActions={() =>
-          setRouteSheet({ scheduleId: entry.scheduleId, sheet: { kind: "actions", place: entry.place } })
+        onCollapse={() => setExpanded(false)}
+        onInsertBelow={() =>
+          addPlace.open(
+            entry.scheduleId,
+            insertAnchorAfterItem(placesBySchedule.get(entry.scheduleId) ?? EMPTY_PLACES, entry.itemId),
+          )
         }
-        onOpenExpenses={() => openPlaceExpenses(expenses, entry.scheduleId, entry.place)}
+        onDelete={() => setRouteSheet({ scheduleId: entry.scheduleId, sheet: { kind: "delete", place: entry.place } })}
         onEditMemo={() => setRouteSheet({ scheduleId: entry.scheduleId, sheet: { kind: "memo", place: entry.place } })}
         onEditTime={() => setRouteSheet({ scheduleId: entry.scheduleId, sheet: { kind: "time", place: entry.place } })}
         detail={isExpanded ? <MobileRoutePlaceDetail place={entry.place} active={index === focusedIndex} /> : null}
@@ -435,7 +420,7 @@ export function useMobileRouteView({
                       selected ? "text-primary" : "text-text-disabled",
                     )}
                   >
-                    Day {index + 1}
+                    {index + 1}일차
                   </button>
                 );
               })}
@@ -454,8 +439,6 @@ export function useMobileRouteView({
           monthDayLabel={formatMonthDayKo(sheetSchedule.date)}
           sheet={routeSheet.sheet}
           onChangeSheet={(next) => setRouteSheet(next ? { scheduleId: routeSheet.scheduleId, sheet: next } : null)}
-          canInsert
-          onInsertFromSearch={(anchor) => addPlace.open(routeSheet.scheduleId, anchor)}
           onPlaceAdded={(itemId) => {
             addPlace.showAddedPlace(itemId);
             focusKey(`item-${itemId}`, focusedIndex + 1);

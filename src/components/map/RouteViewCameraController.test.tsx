@@ -39,13 +39,7 @@ afterEach(async () => {
 async function render(focusedItemId: number, locations: MapRouteView["locations"], cam = camera) {
   await act(async () =>
     root.render(
-      <RouteViewCameraController
-        camera={cam}
-        locations={locations}
-        focusedItemId={focusedItemId}
-        expanded={false}
-        candidate={null}
-      />,
+      <RouteViewCameraController camera={cam} locations={locations} focusedItemId={focusedItemId} candidate={null} />,
     ),
   );
 }

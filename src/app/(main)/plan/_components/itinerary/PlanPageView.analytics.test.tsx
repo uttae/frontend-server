@@ -11,6 +11,7 @@ import { PlanPageView } from "./PlanPageView";
 const api = vi.hoisted(() => ({ detail: vi.fn() }));
 vi.mock("@/lib/client-env", () => ({ clientEnv: { NEXT_PUBLIC_API_BASE_URL: "https://api.example.test" } }));
 vi.mock("@/lib/api/rooms", async (original) => ({ ...(await original<object>()), getRoomDetail: api.detail }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/plan" }));
 vi.mock("@/contexts/MobileViewContext", () => ({ useMobileView: () => ({ isMobileDevice: true }) }));
 vi.mock("../mobile/MobilePlanView", () => ({ MobilePlanView: () => null }));
 vi.mock("./PlanScheduleDayBlock", () => ({ PlanScheduleDayBlock: () => null }));

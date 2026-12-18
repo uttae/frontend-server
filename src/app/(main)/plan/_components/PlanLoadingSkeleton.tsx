@@ -11,16 +11,16 @@ export function PlanLoadingSkeleton({
       <div aria-hidden="true" className="space-y-4 animate-pulse motion-reduce:animate-none">
         {!places && (
           <div className="flex items-center justify-between py-2">
-            <div className="h-6 w-32 rounded bg-fill" />
-            <div className="h-8 w-20 rounded-lg bg-fill" />
+            <div className="h-6 w-32 rounded bg-fill-strong" />
+            <div className="h-8 w-20 rounded-lg bg-fill-strong" />
           </div>
         )}
         {[0, 1].map((row) => (
-          <div key={row} className="flex min-h-24 items-center gap-4 rounded-xl border border-border-subtle p-4">
-            <div className="size-14 shrink-0 rounded-lg bg-fill" />
+          <div key={row} className="flex min-h-24 items-center gap-4 rounded-md bg-fill-elevate p-4">
+            <div className="size-14 shrink-0 rounded-lg bg-fill-strong" />
             <div className="flex-1 space-y-3">
-              <div className="h-4 w-2/3 rounded bg-fill" />
-              <div className="h-3 w-1/2 rounded bg-fill" />
+              <div className="h-4 w-2/3 rounded bg-fill-strong" />
+              <div className="h-3 w-1/2 rounded bg-fill-strong" />
             </div>
           </div>
         ))}

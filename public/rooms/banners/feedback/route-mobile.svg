@@ -1,0 +1,17 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="361.91" height="127.808" viewBox="0 0 361.91 127.808" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Mask group">
+<mask id="mask0_0_86" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="-7" width="362" height="135">
+<path id="Vector" opacity="0.3" d="M3.15819 13.7476C56.8173 -14.603 135.65 1.70426 166.984 55.1991C173.634 67.1411 180.351 78.6243 179.907 93.7871C179.453 102.17 176.43 110.457 170.577 116.391C165.092 122.041 156.868 120.66 153.536 113.494C149.422 103.909 160.557 95.6656 169.568 93.8402C176.72 92.2322 183.929 94.7288 190.192 97.94C215.409 110.679 243.224 122.104 271.767 120.969C287.785 120.081 303.547 114.175 316.256 104.039C344.361 80.7393 353.487 36.4581 355.158 3.35092" stroke-width="13.521" stroke-miterlimit="10" stroke="#EDF9FF"/>
+</mask>
+<g mask="url(#mask0_0_86)">
+<rect id="Rectangle 1" x="-31.5905" y="25.5933" width="548.083" height="114.929" fill="url(#paint0_linear_0_86)"/>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_86" x1="-31.5905" y1="83.0576" x2="516.493" y2="83.0576" gradientUnits="userSpaceOnUse">
+<stop offset="0.302885" stop-color="#EDF9FF" stop-opacity="0.6"/>
+<stop offset="0.394231" stop-color="#EDF9FF" stop-opacity="0.3"/>
+<stop offset="1" stop-color="#EDF9FF"/>
+</linearGradient>
+</defs>
+</svg>

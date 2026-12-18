@@ -1,12 +1,9 @@
 "use client";
 
-import { ExpenseEntryButton } from "@/components/expenses/ExpenseProvider";
-
-import type { DragEvent } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 
-import { CoinIcon, LocationIcon, MemoAddIcon, TimeClockIcon } from "@/assets/icons";
+import { LocationIcon, MemoAddIcon, TimeClockIcon } from "@/assets/icons";
 import { ConfirmDialog } from "@/components/settings/ConfirmDialog";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
@@ -31,21 +28,19 @@ import {
 
 import { PlanItemMemoEditor, PlanItemMemoReadOnly } from "./PlanItemMemoForm";
 import { PlanItemTimeEditor } from "./PlanItemTimeForm";
-import { isPlanPlaceCardInteractiveTarget, PlanOrderIndexBadge, PlanPlaceCardMenu } from "./PlanPlaceCardParts";
+import { PlanOrderIndexBadge, PlanPlaceCardMenu } from "./PlanPlaceCardParts";
 
 export type PlanPlaceCardProps = {
   place: PlanPlace;
   itineraryItemCount: number;
   displayOrderIndex: number;
   orderBadgeColor?: string;
-  isDragging: boolean;
-  dragDisabled?: boolean;
   scheduleTimeEdit?: {
     roomId: string;
     scheduleId: number;
   };
-  onDragStart: (e: DragEvent<Element>) => void;
-  onDragEnd: (e: DragEvent<Element>) => void;
+  onInsertBelow?: () => void;
+  reorderHandle?: ReactNode;
 };
 
 function stopCardActivation(e: React.SyntheticEvent) {
@@ -57,12 +52,11 @@ export function PlanPlaceCard({
   itineraryItemCount,
   displayOrderIndex,
   orderBadgeColor,
-  isDragging,
-  dragDisabled = false,
   scheduleTimeEdit,
-  onDragStart,
-  onDragEnd,
+  onInsertBelow,
+  reorderHandle,
 }: PlanPlaceCardProps) {
+  const reordering = reorderHandle !== undefined;
   const { setSelectedPlace } = useSelectedPlace();
   const focusPlace = usePlanMapFocusStore((s) => s.focusPlace);
   const clearFocus = usePlanMapFocusStore((s) => s.clearFocus);
@@ -90,8 +84,6 @@ export function PlanPlaceCard({
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     articleRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
   }, [focusSeqToReveal]);
-  const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
-  const blockCardDragRef = useRef(false);
   const [thumbnailRef, thumbnailInViewport] = useInViewport<HTMLElement>();
   const { resolvedPhotoUrl, photoLoading } = usePlanPlaceCardPhoto(place, {
     enabled: thumbnailInViewport,
@@ -143,41 +135,9 @@ export function PlanPlaceCard({
     }
   }, [scheduleTimeEdit, place.itemId, updateScheduleItemMutate]);
 
-  const handlePointerDownCapture = useCallback((e: React.PointerEvent) => {
-    blockCardDragRef.current = isPlanPlaceCardInteractiveTarget(e.target);
-    if (blockCardDragRef.current) return;
-    pointerDownRef.current = { x: e.clientX, y: e.clientY };
-  }, []);
-
-  const handleDragStart = useCallback(
-    (e: DragEvent<Element>) => {
-      if (blockCardDragRef.current) {
-        blockCardDragRef.current = false;
-        e.preventDefault();
-        return;
-      }
-      onDragStart(e);
-    },
-    [onDragStart],
-  );
-
-  const handleDragEnd = useCallback(
-    (e: DragEvent<Element>) => {
-      blockCardDragRef.current = false;
-      onDragEnd(e);
-    },
-    [onDragEnd],
-  );
-
   const handleCardClick = useCallback(
     (e: React.MouseEvent) => {
       if (e.button !== 0) return;
-      const start = pointerDownRef.current;
-      pointerDownRef.current = null;
-      if (start) {
-        const moved = Math.abs(e.clientX - start.x) + Math.abs(e.clientY - start.y);
-        if (moved > 12) return;
-      }
       if (!focusRoomId || focusScheduleId === null || typeof place.itemId !== "number") return;
       if (focused) {
         clearFocus();
@@ -208,7 +168,6 @@ export function PlanPlaceCard({
   const memoTrigger = canEditScheduleItem ? (
     <button
       type="button"
-      data-plan-card-no-drag
       onMouseDown={stopCardActivation}
       onClick={(e) => {
         stopCardActivation(e);
@@ -216,8 +175,7 @@ export function PlanPlaceCard({
       }}
       aria-expanded={memoOpen}
       aria-label={hasMemo ? "메모 수정" : "메모 추가"}
-      data-filled={hasMemo ? "" : undefined}
-      className={cn("group", PLAN_PLACE_CARD_TW.actionButton, PLAN_PLACE_CARD_TW.actionButtonTrailing)}
+      className={cn(PLAN_PLACE_CARD_TW.actionButton, PLAN_PLACE_CARD_TW.actionButtonTrailing)}
     >
       <MemoAddIcon size={16} className={PLAN_PLACE_CARD_TW.memoActionIcon} />
       <span>메모</span>
@@ -227,7 +185,6 @@ export function PlanPlaceCard({
   const timeTrigger = canEditScheduleItem ? (
     <button
       type="button"
-      data-plan-card-no-drag
       onMouseDown={stopCardActivation}
       onClick={(e) => {
         stopCardActivation(e);
@@ -245,138 +202,126 @@ export function PlanPlaceCard({
 
   return (
     <div className="flex w-full flex-col gap-2">
-      <article
-        ref={articleRef}
-        draggable={!dragDisabled}
-        onPointerDownCapture={handlePointerDownCapture}
-        onDragStart={dragDisabled ? undefined : handleDragStart}
-        onDragEnd={dragDisabled ? undefined : handleDragEnd}
-        onClick={handleCardClick}
-        aria-current={focused || undefined}
-        className={cn(
-          "w-full select-none transition-colors",
-          PLAN_PLACE_CARD_TW.article,
-          focused && "ring-1 ring-primary",
-          dragDisabled ? "cursor-default" : "cursor-grab active:cursor-grabbing",
-        )}
-        aria-grabbed={isDragging}
-      >
-        <div className={PLAN_PLACE_CARD_TW.contents}>
-          <div className={PLAN_PLACE_CARD_TW.placeInfo}>
-            {(() => {
-              const media = photoLoading ? (
-                <Spinner className="absolute inset-0 m-auto h-5 w-5" aria-hidden />
-              ) : visiblePhotoUrl ? (
-                <Image
-                  src={visiblePhotoUrl}
-                  alt={place.title}
-                  fill
-                  unoptimized
-                  referrerPolicy="no-referrer"
-                  className="object-cover"
-                  draggable={false}
-                  onError={(event) =>
-                    handlePlacePhotoImageError({
-                      source: "plan-place-card",
-                      googlePlaceId: place.googlePlaceId,
-                      placeName: place.title,
-                      image: event.currentTarget,
-                      onPhotoUnavailable: markPhotoUnavailable,
-                    })
-                  }
-                />
-              ) : null;
-              const orderBadge = (
-                <PlanOrderIndexBadge orderIndex={displayOrderIndex} backgroundColorHex={orderBadgeColor} />
-              );
+      <div className="relative">
+        <article
+          ref={articleRef}
+          onClick={handleCardClick}
+          aria-current={focused || undefined}
+          className={cn(
+            "w-full cursor-pointer transition-colors",
+            PLAN_PLACE_CARD_TW.article,
+            focused && "ring-1 ring-primary",
+          )}
+        >
+          <div className={PLAN_PLACE_CARD_TW.contents}>
+            <div className={PLAN_PLACE_CARD_TW.placeInfo}>
+              {(() => {
+                const media = photoLoading ? (
+                  <Spinner className="absolute inset-0 m-auto h-5 w-5" aria-hidden />
+                ) : visiblePhotoUrl ? (
+                  <Image
+                    src={visiblePhotoUrl}
+                    alt={place.title}
+                    fill
+                    unoptimized
+                    referrerPolicy="no-referrer"
+                    className="object-cover"
+                    draggable={false}
+                    onError={(event) =>
+                      handlePlacePhotoImageError({
+                        source: "plan-place-card",
+                        googlePlaceId: place.googlePlaceId,
+                        placeName: place.title,
+                        image: event.currentTarget,
+                        onPhotoUnavailable: markPhotoUnavailable,
+                      })
+                    }
+                  />
+                ) : null;
+                const orderBadge = (
+                  <PlanOrderIndexBadge orderIndex={displayOrderIndex} backgroundColorHex={orderBadgeColor} />
+                );
 
-              if (!hasGooglePlace) {
+                if (!hasGooglePlace) {
+                  return (
+                    <div ref={thumbnailRef} className={PLAN_PLACE_CARD_TW.thumbnail}>
+                      {media}
+                      {orderBadge}
+                    </div>
+                  );
+                }
+
                 return (
-                  <div ref={thumbnailRef} className={PLAN_PLACE_CARD_TW.thumbnail}>
+                  <div
+                    ref={thumbnailRef}
+                    className={cn(PLAN_PLACE_CARD_TW.thumbnail, "block cursor-pointer transition hover:brightness-105")}
+                  >
                     {media}
                     {orderBadge}
+                    <span className={PLAN_PLACE_CARD_TW.thumbnailMapMark} aria-hidden>
+                      <LocationIcon size={14} className="[&_path]:[stroke-width:1.2]" />
+                    </span>
                   </div>
                 );
-              }
+              })()}
 
-              return (
-                <div
-                  ref={thumbnailRef}
-                  className={cn(PLAN_PLACE_CARD_TW.thumbnail, "block cursor-pointer transition hover:brightness-105")}
-                >
-                  {media}
-                  {orderBadge}
-                  <span className={PLAN_PLACE_CARD_TW.thumbnailMapMark} aria-hidden>
-                    <LocationIcon size={14} className="[&_path]:[stroke-width:1.2]" />
-                  </span>
+              <div className={PLAN_PLACE_CARD_TW.contentColumn}>
+                <div className="flex min-w-0 flex-col gap-1">
+                  <h3 className={PLAN_PLACE_CARD_TW.title} title={place.title}>
+                    {place.title}
+                  </h3>
+                  {place.primaryTypeDisplayName ? (
+                    <span className={PLAN_PLACE_CARD_TW.tag}>
+                      <span className="truncate">{place.primaryTypeDisplayName}</span>
+                    </span>
+                  ) : null}
                 </div>
-              );
-            })()}
 
-            <div className={PLAN_PLACE_CARD_TW.contentColumn}>
-              <div className="flex min-w-0 flex-col gap-1">
-                <h3 className={PLAN_PLACE_CARD_TW.title} title={place.title}>
-                  {place.title}
-                </h3>
-                {place.primaryTypeDisplayName ? (
-                  <span className={PLAN_PLACE_CARD_TW.tag}>
-                    <span className="truncate">{place.primaryTypeDisplayName}</span>
+                {place.subtitle ? (
+                  <p className={PLAN_PLACE_CARD_TW.address} title={place.subtitle}>
+                    <span className="flex h-5 shrink-0 items-center text-icon-subtle">
+                      <LocationIcon size={16} />
+                    </span>
+                    <span className="line-clamp-2 min-w-0 break-words">{place.subtitle}</span>
+                  </p>
+                ) : null}
+
+                {timeRange && !canEditScheduleItem ? (
+                  <span
+                    className={cn(
+                      "inline-flex w-fit items-center rounded-md bg-primary/10 px-2 py-0.5",
+                      PLAN_PLACE_CARD_TW.titleCompact,
+                      "text-body-s-regular mobile:text-body-xs-regular tabular-nums text-primary-strong",
+                    )}
+                  >
+                    {timeRange}
                   </span>
                 ) : null}
               </div>
-
-              {place.subtitle ? (
-                <p className={PLAN_PLACE_CARD_TW.address} title={place.subtitle}>
-                  <span className="flex h-5 shrink-0 items-center text-icon-subtle">
-                    <LocationIcon size={16} />
-                  </span>
-                  <span className="line-clamp-2 min-w-0 break-words">{place.subtitle}</span>
-                </p>
-              ) : null}
-
-              {timeRange && !canEditScheduleItem ? (
-                <span
-                  className={cn(
-                    "inline-flex w-fit items-center rounded-md bg-primary/10 px-2 py-0.5",
-                    PLAN_PLACE_CARD_TW.titleCompact,
-                    "text-body-s-regular mobile:text-body-xs-regular tabular-nums text-primary-strong",
-                  )}
-                >
-                  {timeRange}
-                </span>
-              ) : null}
             </div>
+            {canManageServerItem && !reordering ? (
+              <PlanPlaceCardMenu
+                placeTitle={place.title}
+                deleteDisabled={isDeletingItem}
+                onDelete={() => setConfirmTarget("item")}
+                onInsertBelow={onInsertBelow}
+              />
+            ) : null}
           </div>
-          {canManageServerItem ? (
-            <PlanPlaceCardMenu
-              placeTitle={place.title}
-              deleteDisabled={isDeletingItem}
-              onDelete={() => setConfirmTarget("item")}
-            />
+
+          {canEditScheduleItem ? (
+            <div className={PLAN_PLACE_CARD_TW.actionBar} inert={reordering}>
+              <div className="flex min-w-0 flex-wrap items-center">
+                {timeTrigger}
+                {memoTrigger}
+              </div>
+            </div>
           ) : null}
-        </div>
+        </article>
+        {reorderHandle ? <div className="absolute top-1/2 left-full ml-4 -translate-y-1/2">{reorderHandle}</div> : null}
+      </div>
 
-        {canEditScheduleItem ? (
-          <div className={PLAN_PLACE_CARD_TW.actionBar}>
-            <div className="flex min-w-0 flex-wrap items-center">
-              {timeTrigger}
-              {scheduleTimeEdit && scheduleItemId !== null && (
-                <ExpenseEntryButton
-                  scheduleId={scheduleTimeEdit.scheduleId}
-                  scheduleItemId={scheduleItemId}
-                  scopeLabel={place.title}
-                  label="비용"
-                  className={PLAN_PLACE_CARD_TW.actionButton}
-                  icon={<CoinIcon size={16} className={PLAN_PLACE_CARD_TW.actionIcon} />}
-                />
-              )}
-            </div>
-            {memoTrigger}
-          </div>
-        ) : null}
-      </article>
-
-      {canEditScheduleItem && timeOpen && scheduleTimeEdit && scheduleItemId !== null ? (
+      {canEditScheduleItem && !reordering && timeOpen && scheduleTimeEdit && scheduleItemId !== null ? (
         <PlanItemTimeEditor
           key={`time-${scheduleTimeEdit.scheduleId}-${scheduleItemId}`}
           roomId={scheduleTimeEdit.roomId}
@@ -388,7 +333,7 @@ export function PlanPlaceCard({
         />
       ) : null}
 
-      {canEditScheduleItem && memoOpen && scheduleTimeEdit && scheduleItemId !== null ? (
+      {canEditScheduleItem && !reordering && memoOpen && scheduleTimeEdit && scheduleItemId !== null ? (
         <PlanItemMemoEditor
           key={`memo-${scheduleTimeEdit.scheduleId}-${scheduleItemId}`}
           roomId={scheduleTimeEdit.roomId}
@@ -399,12 +344,24 @@ export function PlanPlaceCard({
         />
       ) : null}
 
-      {hasMemo && !memoOpen ? (
-        <PlanItemMemoReadOnly
-          memo={memoText}
-          onDelete={canEditScheduleItem ? () => setConfirmTarget("memo") : undefined}
-          isDeleting={isUpdatingItem}
-        />
+      {hasMemo && (reordering || !memoOpen) ? (
+        <div className="relative">
+          <div inert={reordering}>
+            <PlanItemMemoReadOnly
+              memo={memoText}
+              onDelete={canEditScheduleItem ? () => setConfirmTarget("memo") : undefined}
+              isDeleting={isUpdatingItem}
+            />
+          </div>
+          {reordering ? (
+            <button
+              type="button"
+              onClick={handleCardClick}
+              aria-label={`${place.title} 지도에서 보기`}
+              className="absolute inset-0 cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-primary"
+            />
+          ) : null}
+        </div>
       ) : null}
       {confirmTarget === "item" ? (
         <ConfirmDialog
